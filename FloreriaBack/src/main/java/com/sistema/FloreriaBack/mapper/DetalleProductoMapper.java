@@ -16,7 +16,6 @@ public class DetalleProductoMapper {
                 .cuidados(dto.getCuidados())
                 .duracionDias(dto.getDuracionDias())
                 .materiales(dto.getMateriales())
-                .ocasion(dto.getOcasion())
                 .instruccionesEntrega(dto.getInstruccionesEntrega())
                 .build();
     }
@@ -25,7 +24,6 @@ public class DetalleProductoMapper {
         detalle.setCuidados(dto.getCuidados());
         detalle.setDuracionDias(dto.getDuracionDias());
         detalle.setMateriales(dto.getMateriales());
-        detalle.setOcasion(dto.getOcasion());
         detalle.setInstruccionesEntrega(dto.getInstruccionesEntrega());
     }
 
@@ -37,8 +35,6 @@ public class DetalleProductoMapper {
                 d.getCuidados(),
                 d.getDuracionDias(),
                 d.getMateriales(),
-                d.getOcasion(),
-                d.getInstruccionesEntrega()
-        );
+                d.getInstruccionesEntrega());
     }
 }

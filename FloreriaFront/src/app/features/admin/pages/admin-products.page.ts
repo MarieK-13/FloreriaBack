@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
+import { CatalogColor, TamanoProducto } from '../../../shared/models/product.model';
 import {
   AdminDataService,
   adminApiErrorMessage,
@@ -83,12 +84,41 @@ import {
               }
             </label>
             <label>
+              <span>Tipo *</span>
+              <select formControlName="tipo">
+                <option value="PRODUCTO">Producto</option>
+                <option value="PACK">Pack</option>
+              </select>
+            </label>
+            <label>
+              <span>Precio referencia (S/)</span>
+              <input type="number" formControlName="precioReferencia" min="0" step="0.01" />
+            </label>
+            <label>
+              <span>Descuento (%)</span>
+              <input type="number" formControlName="descuentoPorcentaje" min="0" max="100" step="1" />
+            </label>
+            <label>
               <span>Color</span>
-              <input formControlName="color" maxlength="50" />
+              <select formControlName="color">
+                <option value="">Sin color</option>
+                @for (c of colors(); track c.id) {
+                  <option [value]="c.nombre">{{ c.nombre }}</option>
+                }
+              </select>
             </label>
             <label>
               <span>Tamaño</span>
-              <input formControlName="tamano" maxlength="50" />
+              <select formControlName="tamano">
+                <option value="">Sin especificar</option>
+                <option value="PEQUENO">Pequeño</option>
+                <option value="MEDIANO">Mediano</option>
+                <option value="GRANDE">Grande</option>
+              </select>
+            </label>
+            <label>
+              <span>Destacado en portada</span>
+              <input type="checkbox" formControlName="destacado" />
             </label>
             <label class="field-wide">
               <span>Ocasiones (separadas por coma)</span>
@@ -202,6 +232,7 @@ export class AdminProductsPage {
   private readonly products = signal<ProductoAdmin[]>([]);
 
   protected readonly categories = signal<CategoriaAdmin[]>([]);
+  protected readonly colors = signal<CatalogColor[]>([]);
   protected readonly editingProduct = signal<ProductoAdmin | null>(null);
   protected readonly isLoading = signal(true);
   protected readonly isSaving = signal(false);
@@ -219,6 +250,10 @@ export class AdminProductsPage {
     categoriaId: ['', Validators.required],
     descripcion: [''],
     precio: [1, [Validators.required, Validators.min(0.01)]],
+    precioReferencia: [null as number | null],
+    descuentoPorcentaje: [null as number | null, [Validators.min(0), Validators.max(100)]],
+    tipo: ['PRODUCTO' as 'PRODUCTO' | 'PACK'],
+    destacado: [false],
     stock: [0, [Validators.required, Validators.min(0)]],
     color: [''],
     tamano: [''],
@@ -241,12 +276,18 @@ export class AdminProductsPage {
     this.form.setValue({
       nombre: product.nombre,
       categoriaId:
-        this.categories().find((category) => category.nombre === product.categoriaNombre)?.id ?? '',
+        product.categoriaId ??
+        this.categories().find((category) => category.nombre === product.categoriaNombre)?.id ??
+        '',
       descripcion: product.descripcion ?? '',
       precio: product.precio,
+      precioReferencia: product.precioReferencia ?? null,
+      descuentoPorcentaje: product.descuentoPorcentaje ?? null,
+      tipo: product.tipo ?? 'PRODUCTO',
+      destacado: Boolean(product.destacado),
       stock: product.stock,
       color: product.color ?? '',
-      tamano: product.tamano ?? '',
+      tamano: product.tamano ? String(product.tamano).toUpperCase() : '',
       ocasiones: (product.ocasiones ?? []).join(', '),
       imagenUrl: product.imagenUrl ?? '',
     });
@@ -267,11 +308,25 @@ export class AdminProductsPage {
 
     const value = this.form.getRawValue();
     const current = this.editingProduct();
+    const tamano = ['PEQUENO', 'MEDIANO', 'GRANDE'].includes(value.tamano)
+      ? (value.tamano as TamanoProducto)
+      : null;
+
     const payload: ProductoAdminPayload = {
-      ...value,
+      nombre: value.nombre,
+      categoriaId: value.categoriaId,
       descripcion: value.descripcion.trim(),
-      color: value.color.trim(),
-      tamano: value.tamano.trim(),
+      precio: value.precio,
+      precioReferencia: value.precioReferencia && value.precioReferencia > 0 ? value.precioReferencia : null,
+      descuentoPorcentaje:
+        value.descuentoPorcentaje !== null && value.descuentoPorcentaje >= 0
+          ? value.descuentoPorcentaje
+          : null,
+      tipo: value.tipo,
+      destacado: value.destacado,
+      stock: value.stock,
+      color: value.color.trim() || null,
+      tamano,
       imagenUrl: value.imagenUrl.trim(),
       ocasiones: value.ocasiones
         .split(',')
@@ -334,10 +389,12 @@ export class AdminProductsPage {
     forkJoin({
       products: this.api.listProducts(),
       categories: this.api.listCategories(),
+      colors: this.api.listColors(),
     }).subscribe({
-      next: ({ products, categories }) => {
+      next: ({ products, categories, colors }) => {
         this.products.set(products);
         this.categories.set(categories);
+        this.colors.set(colors);
         this.isLoading.set(false);
       },
       error: (error: unknown) => {
@@ -355,6 +412,10 @@ export class AdminProductsPage {
       categoriaId: '',
       descripcion: '',
       precio: 1,
+      precioReferencia: null,
+      descuentoPorcentaje: null,
+      tipo: 'PRODUCTO' as 'PRODUCTO' | 'PACK',
+      destacado: false,
       stock: 0,
       color: '',
       tamano: '',

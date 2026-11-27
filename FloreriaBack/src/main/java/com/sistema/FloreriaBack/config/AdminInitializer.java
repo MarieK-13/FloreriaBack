@@ -10,6 +10,8 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import static com.sistema.FloreriaBack.util.DatosPersonales.normalizarEmail;
+
 @Component
 public class AdminInitializer implements CommandLineRunner {
 
@@ -36,17 +38,18 @@ public class AdminInitializer implements CommandLineRunner {
             log.info("ADMIN_EMAIL / ADMIN_PASSWORD no definidos: no se crea administrador inicial");
             return;
         }
-        if (usuarioRepository.existsByEmail(email)) {
+        String emailNormalizado = normalizarEmail(email);
+        if (usuarioRepository.existsByEmailIgnoreCase(emailNormalizado)) {
             return;
         }
         Usuario admin = Usuario.builder()
                 .nombre("Administrador")
-                .email(email)
+                .email(emailNormalizado)
                 .contrasena(passwordEncoder.encode(contrasena))
                 .rol(RolUsuario.ADMINISTRADOR)
                 .activo(true)
                 .build();
         usuarioRepository.save(admin);
-        log.info("Administrador inicial creado: {}", email);
+        log.info("Administrador inicial creado: {}", emailNormalizado);
     }
 }

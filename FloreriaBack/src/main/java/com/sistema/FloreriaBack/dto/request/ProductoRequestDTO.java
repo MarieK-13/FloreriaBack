@@ -1,5 +1,8 @@
 package com.sistema.FloreriaBack.dto.request;
 
+import com.sistema.FloreriaBack.dto.ComponenteProductoDTO;
+import com.sistema.FloreriaBack.model.enums.Tamano;
+import com.sistema.FloreriaBack.model.enums.TipoProducto;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
@@ -8,8 +11,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-
-import com.sistema.FloreriaBack.dto.ComponenteProductoDTO;
 
 @Data
 public class ProductoRequestDTO {
@@ -22,12 +23,23 @@ public class ProductoRequestDTO {
     @Positive(message = "El precio debe ser mayor a 0")
     private BigDecimal precio;
 
+    @Positive(message = "El precio de referencia debe ser mayor a 0")
+    private BigDecimal precioReferencia;
+
+    @Min(value = 0, message = "El descuento no puede ser negativo")
+    @Max(value = 100, message = "El descuento no puede superar 100")
+    private Integer descuentoPorcentaje;
+
+    private TipoProducto tipo;
+
+    private Boolean destacado;
+
     @NotNull(message = "El stock es obligatorio")
     @Min(value = 0, message = "El stock no puede ser negativo")
     private Integer stock;
 
     private String color;
-    private String tamano;
+    private Tamano tamano;
     private String imagenUrl;
     private Set<String> ocasiones;
 

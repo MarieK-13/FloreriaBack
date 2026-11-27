@@ -1,17 +1,26 @@
 package com.sistema.FloreriaBack.service;
 
+import com.sistema.FloreriaBack.dto.ComponenteProductoDTO;
 import com.sistema.FloreriaBack.dto.request.ProductoRequestDTO;
 import com.sistema.FloreriaBack.dto.response.ProductoResponseDTO;
 import com.sistema.FloreriaBack.exception.BusinessRuleException;
 import com.sistema.FloreriaBack.exception.ResourceNotFoundException;
 import com.sistema.FloreriaBack.mapper.ProductoMapper;
 import com.sistema.FloreriaBack.model.Categoria;
+import com.sistema.FloreriaBack.model.Color;
 import com.sistema.FloreriaBack.model.DetalleProducto;
+import com.sistema.FloreriaBack.model.Ocasion;
 import com.sistema.FloreriaBack.model.Producto;
+import com.sistema.FloreriaBack.model.enums.Tamano;
+import com.sistema.FloreriaBack.model.enums.TipoProducto;
+import com.sistema.FloreriaBack.repository.CampanaRepository;
 import com.sistema.FloreriaBack.repository.CategoriaRepository;
+import com.sistema.FloreriaBack.repository.ColorRepository;
 import com.sistema.FloreriaBack.repository.DetallePedidoRepository;
 import com.sistema.FloreriaBack.repository.DetalleProductoRepository;
+import com.sistema.FloreriaBack.repository.FavoritoRepository;
 import com.sistema.FloreriaBack.repository.ItemCotizacionRepository;
+import com.sistema.FloreriaBack.repository.OcasionRepository;
 import com.sistema.FloreriaBack.repository.ProductoRepository;
 import com.sistema.FloreriaBack.service.impl.ProductoServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +34,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -49,6 +59,18 @@ class ProductoServiceTest {
     @Mock
     private DetalleProductoRepository detalleProductoRepository;
 
+    @Mock
+    private FavoritoRepository favoritoRepository;
+
+    @Mock
+    private ColorRepository colorRepository;
+
+    @Mock
+    private OcasionRepository ocasionRepository;
+
+    @Mock
+    private CampanaRepository campanaRepository;
+
     private ProductoMapper productoMapper;
 
     private ProductoServiceImpl productoService;
@@ -68,8 +90,11 @@ class ProductoServiceTest {
                 productoMapper,
                 detallePedidoRepository,
                 itemCotizacionRepository,
-                detalleProductoRepository
-
+                detalleProductoRepository,
+                favoritoRepository,
+                colorRepository,
+                ocasionRepository,
+                campanaRepository
         );
 
         productoId = UUID.randomUUID();
@@ -89,7 +114,7 @@ class ProductoServiceTest {
                 .stock(10)
                 .disponible(true)
                 .color("Rojo")
-                .tamano("Grande")
+                .tamano(Tamano.GRANDE)
                 .categoria(categoria)
                 .build();
 
@@ -99,8 +124,12 @@ class ProductoServiceTest {
         requestDTO.setPrecio(new BigDecimal("25.00"));
         requestDTO.setStock(10);
         requestDTO.setColor("Rojo");
-        requestDTO.setTamano("Grande");
+        requestDTO.setTamano(Tamano.GRANDE);
         requestDTO.setCategoriaId(categoriaId);
+
+        lenient().when(colorRepository.findByNombreIgnoreCase("Rojo"))
+                .thenReturn(Optional.of(Color.builder().id(UUID.randomUUID()).nombre("Rojo").hex("#C0392B").build()));
+        lenient().when(campanaRepository.findByProductosId(any())).thenReturn(List.of());
     }
 
     @Test
@@ -113,6 +142,7 @@ class ProductoServiceTest {
 
         assertNotNull(resultado);
         assertEquals("Rosas Rojas", resultado.getNombre());
+        assertEquals(categoriaId, resultado.getCategoriaId());
         assertEquals("Flores", resultado.getCategoriaNombre());
         assertEquals(0, new BigDecimal("25.00").compareTo(resultado.getPrecio()));
 
@@ -202,6 +232,24 @@ class ProductoServiceTest {
     }
 
     @Test
+    @DisplayName("Actualizar: si imagenesGaleria llega null, limpia la lista sin dejarla en null")
+    void actualizar_ImagenesGaleriaNull_LimpiaSinAnularColeccion() {
+        producto.getImagenesGaleria().add("https://ejemplo.com/vieja.jpg");
+        requestDTO.setImagenesGaleria(null);
+
+        when(productoRepository.findById(productoId)).thenReturn(Optional.of(producto));
+        when(categoriaRepository.findById(categoriaId)).thenReturn(Optional.of(categoria));
+        when(productoRepository.save(any(Producto.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ProductoResponseDTO resultado = productoService.actualizar(productoId, requestDTO);
+
+        assertNotNull(producto.getImagenesGaleria());
+        assertTrue(producto.getImagenesGaleria().isEmpty());
+        assertNotNull(resultado.getImagenesGaleria());
+        assertTrue(resultado.getImagenesGaleria().isEmpty());
+    }
+
+    @Test
     @DisplayName("Debe lanzar ResourceNotFoundException al actualizar un producto inexistente")
     void actualizar_ProductoNoEncontrado_LanzaExcepcion() {
         when(productoRepository.findById(productoId)).thenReturn(Optional.empty());
@@ -223,6 +271,7 @@ class ProductoServiceTest {
         productoService.eliminar(productoId);
 
         verify(productoRepository, times(1)).existsById(productoId);
+        verify(favoritoRepository, times(1)).deleteAllByProductoId(productoId);
         verify(productoRepository, times(1)).deleteById(productoId);
     }
 
@@ -274,8 +323,90 @@ class ProductoServiceTest {
 
         productoService.eliminar(productoId);
 
-        InOrder orden = inOrder(detalleProductoRepository, productoRepository);
+        InOrder orden = inOrder(detalleProductoRepository, favoritoRepository, productoRepository);
         orden.verify(detalleProductoRepository).delete(ficha);
+        orden.verify(favoritoRepository).deleteAllByProductoId(productoId);
         orden.verify(productoRepository).deleteById(productoId);
+    }
+
+    @Test
+    @DisplayName("Registrar PACK: sin componentes lanza BusinessRuleException")
+    void registrar_PackSinComponentes_LanzaExcepcion() {
+        requestDTO.setTipo(TipoProducto.PACK);
+        requestDTO.setPrecioReferencia(new BigDecimal("40.00"));
+        requestDTO.setComponentes(List.of());
+
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class,
+                () -> productoService.registrar(requestDTO));
+
+        assertTrue(ex.getMessage().contains("componentes"));
+        verify(productoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Registrar PACK: con precioReferencia menor o igual al precio lanza BusinessRuleException")
+    void registrar_PackPrecioReferenciaInvalido_LanzaExcepcion() {
+        requestDTO.setTipo(TipoProducto.PACK);
+        requestDTO.setPrecio(new BigDecimal("50.00"));
+        requestDTO.setPrecioReferencia(new BigDecimal("50.00"));
+        requestDTO.setComponentes(List.of(new ComponenteProductoDTO(12, "Rosas rojas")));
+
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class,
+                () -> productoService.registrar(requestDTO));
+
+        assertTrue(ex.getMessage().contains("valor por separado"));
+        verify(productoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Registrar PACK válido guarda tipo PACK y devuelve packsRestantes")
+    void registrar_PackValido_Exitoso() {
+        requestDTO.setTipo(TipoProducto.PACK);
+        requestDTO.setPrecio(new BigDecimal("80.00"));
+        requestDTO.setPrecioReferencia(new BigDecimal("100.00"));
+        requestDTO.setDescuentoPorcentaje(20);
+        requestDTO.setDestacado(true);
+        requestDTO.setComponentes(List.of(new ComponenteProductoDTO(12, "Rosas rojas")));
+
+        when(categoriaRepository.findById(categoriaId)).thenReturn(Optional.of(categoria));
+        when(productoRepository.save(any(Producto.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ProductoResponseDTO resultado = productoService.registrar(requestDTO);
+
+        assertEquals(TipoProducto.PACK, resultado.getTipo());
+        assertEquals(10, resultado.getPacksRestantes());
+        assertTrue(resultado.getDestacado());
+        assertEquals(20, resultado.getDescuentoPorcentaje());
+    }
+
+    @Test
+    @DisplayName("Registrar con color inexistente en catálogo lanza BusinessRuleException")
+    void registrar_ColorInvalido_LanzaExcepcion() {
+        requestDTO.setColor("Fucsia");
+        when(colorRepository.findByNombreIgnoreCase("Fucsia")).thenReturn(Optional.empty());
+
+        BusinessRuleException ex = assertThrows(BusinessRuleException.class,
+                () -> productoService.registrar(requestDTO));
+
+        assertTrue(ex.getMessage().contains("Color no válido"));
+        verify(productoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Registrar normaliza color y ocasiones al nombre canónico del catálogo")
+    void registrar_NormalizaColorYOcasiones() {
+        requestDTO.setColor("rojo");
+        requestDTO.setOcasiones(Set.of("aniversario"));
+        when(colorRepository.findByNombreIgnoreCase("rojo"))
+                .thenReturn(Optional.of(Color.builder().id(UUID.randomUUID()).nombre("Rojo").hex("#C0392B").build()));
+        when(ocasionRepository.findByNombreIgnoreCase("aniversario"))
+                .thenReturn(Optional.of(Ocasion.builder().id(UUID.randomUUID()).nombre("Aniversario").build()));
+        when(categoriaRepository.findById(categoriaId)).thenReturn(Optional.of(categoria));
+        when(productoRepository.save(any(Producto.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ProductoResponseDTO resultado = productoService.registrar(requestDTO);
+
+        assertEquals("Rojo", resultado.getColor());
+        assertTrue(resultado.getOcasiones().contains("Aniversario"));
     }
 }

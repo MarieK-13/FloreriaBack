@@ -75,7 +75,7 @@ public class PedidoController {
     }
 
     @GetMapping("/reportes/rango")
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'OPERARIO')")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<List<PedidoResponseDTO>> listarPorRangoDeFechas(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {
@@ -83,7 +83,7 @@ public class PedidoController {
     }
 
     @GetMapping("/reportes/ventas")
-    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'OPERARIO')")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<ReporteVentasDTO> reporteDeVentas(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {

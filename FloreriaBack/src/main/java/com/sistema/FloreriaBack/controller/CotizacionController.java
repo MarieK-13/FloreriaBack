@@ -32,6 +32,7 @@ public class CotizacionController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR', 'OPERARIO')")
     public ResponseEntity<List<CotizacionResponseDTO>> listarTodas() {
         return ResponseEntity.ok(cotizacionService.listarTodas());
     }

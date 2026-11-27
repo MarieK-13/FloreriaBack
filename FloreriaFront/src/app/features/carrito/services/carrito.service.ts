@@ -35,7 +35,8 @@ export class CarritoService {
   }
 
   agregarProducto(producto: Product, cantidad = 1): void {
-    if (!producto.available) {
+    const stockDisponible = producto.stock ?? 0;
+    if (!producto.available || stockDisponible <= 0) {
       this.toastService.mostrar(
         'Producto agotado',
         `${producto.name} no está disponible por el momento`,
@@ -44,17 +45,26 @@ export class CarritoService {
       return;
     }
 
+    const cantidadSolicitada = Math.max(1, Math.trunc(cantidad));
     const actuales = this.itemsSignal();
     const existente = actuales.find((i) => i.producto.id === producto.id);
+    const cantidadActual = existente?.cantidad ?? 0;
+    const nuevaCantidad = Math.min(cantidadActual + cantidadSolicitada, stockDisponible);
 
-    let actualizados: CarritoItem[];
-    if (existente) {
-      actualizados = actuales.map((i) =>
-        i.producto.id === producto.id ? { ...i, cantidad: i.cantidad + cantidad } : i,
+    if (nuevaCantidad === cantidadActual) {
+      this.toastService.mostrar(
+        'Stock máximo alcanzado',
+        `Solo hay ${stockDisponible} unidades disponibles de ${producto.name}`,
+        'info',
       );
-    } else {
-      actualizados = [...actuales, { producto, cantidad }];
+      return;
     }
+
+    const actualizados: CarritoItem[] = existente
+      ? actuales.map((i) =>
+          i.producto.id === producto.id ? { ...i, producto, cantidad: nuevaCantidad } : i,
+        )
+      : [...actuales, { producto, cantidad: nuevaCantidad }];
 
     this.guardarEstado(actualizados);
 
@@ -66,14 +76,27 @@ export class CarritoService {
   }
 
   actualizarCantidad(productoId: string, nuevaCantidad: number): void {
-    if (nuevaCantidad <= 0) {
+    const cantidadEntera = Math.trunc(nuevaCantidad);
+    if (cantidadEntera <= 0) {
       this.eliminarProducto(productoId);
       return;
     }
 
-    const actualizados = this.itemsSignal().map((i) =>
-      i.producto.id === productoId ? { ...i, cantidad: nuevaCantidad } : i,
-    );
+    const actualizados = this.itemsSignal().map((i) => {
+      if (i.producto.id !== productoId) {
+        return i;
+      }
+      const maximo = i.producto.stock > 0 ? i.producto.stock : cantidadEntera;
+      const limitada = Math.min(cantidadEntera, maximo);
+      if (limitada < cantidadEntera) {
+        this.toastService.mostrar(
+          'Stock limitado',
+          `Máximo ${maximo} unidades disponibles de ${i.producto.name}`,
+          'info',
+        );
+      }
+      return { ...i, cantidad: limitada };
+    });
     this.guardarEstado(actualizados);
   }
 

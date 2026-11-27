@@ -20,7 +20,5 @@ public class DetalleProductoRequestDTO {
 
     private String materiales;
 
-    private String ocasion;
-
     private String instruccionesEntrega;
 }

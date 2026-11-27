@@ -5,10 +5,14 @@ import com.sistema.FloreriaBack.exception.BusinessRuleException;
 import com.sistema.FloreriaBack.mapper.PedidoMapper;
 import com.sistema.FloreriaBack.mapper.ProductoMapper;
 import com.sistema.FloreriaBack.model.enums.EstadoPedido;
+import com.sistema.FloreriaBack.repository.CampanaRepository;
 import com.sistema.FloreriaBack.repository.CategoriaRepository;
+import com.sistema.FloreriaBack.repository.ColorRepository;
 import com.sistema.FloreriaBack.repository.DetallePedidoRepository;
 import com.sistema.FloreriaBack.repository.DetalleProductoRepository;
+import com.sistema.FloreriaBack.repository.FavoritoRepository;
 import com.sistema.FloreriaBack.repository.ItemCotizacionRepository;
+import com.sistema.FloreriaBack.repository.OcasionRepository;
 import com.sistema.FloreriaBack.repository.PedidoRepository;
 import com.sistema.FloreriaBack.repository.ProductoRepository;
 import com.sistema.FloreriaBack.repository.UsuarioRepository;
@@ -43,6 +47,10 @@ class ConsultasJpqlServiceTest {
     @Mock private DetallePedidoRepository detallePedidoRepository;
     @Mock private ItemCotizacionRepository itemCotizacionRepository;
     @Mock private DetalleProductoRepository detalleProductoRepository;
+    @Mock private FavoritoRepository favoritoRepository;
+    @Mock private ColorRepository colorRepository;
+    @Mock private OcasionRepository ocasionRepository;
+    @Mock private CampanaRepository campanaRepository;
 
     private PedidoServiceImpl pedidoService;
     private ProductoServiceImpl productoService;
@@ -56,7 +64,11 @@ class ConsultasJpqlServiceTest {
             new ProductoMapper(),
             detallePedidoRepository, 
             itemCotizacionRepository, 
-            detalleProductoRepository);
+            detalleProductoRepository,
+            favoritoRepository,
+            colorRepository,
+            ocasionRepository,
+            campanaRepository);
     }
 
     @Test

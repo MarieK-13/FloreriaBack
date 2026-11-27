@@ -13,6 +13,5 @@ public class DetalleProductoResponseDTO {
     private String cuidados;
     private Integer duracionDias;
     private String materiales;
-    private String ocasion;
     private String instruccionesEntrega;
 }

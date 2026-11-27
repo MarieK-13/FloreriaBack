@@ -48,7 +48,7 @@ FROM (
             85.00::numeric(10, 2),
             12,
             'Rojo',
-            'Mediano',
+            'MEDIANO',
             '/images/ramo-rosas.svg',
             'Ramos',
             NULL::date
@@ -60,7 +60,7 @@ FROM (
             72.50::numeric(10, 2),
             8,
             'Amarillo',
-            'Grande',
+            'GRANDE',
             '/images/ramo-girasoles.svg',
             'Ramos',
             NULL::date
@@ -72,7 +72,7 @@ FROM (
             125.00::numeric(10, 2),
             5,
             'Pastel',
-            'Mediano',
+            'MEDIANO',
             '/images/ramo-rosas.svg',
             'Box florales',
             NULL::date
@@ -84,7 +84,7 @@ FROM (
             95.00::numeric(10, 2),
             4,
             'Morado',
-            'Pequeno',
+            'PEQUENO',
             NULL,
             'Plantas',
             NULL::date
@@ -96,7 +96,7 @@ FROM (
             68.00::numeric(10, 2),
             0,
             'Rosado',
-            'Mediano',
+            'MEDIANO',
             '/images/ramo-rosas.svg',
             'Ramos',
             NULL::date

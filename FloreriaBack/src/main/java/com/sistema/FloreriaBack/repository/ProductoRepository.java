@@ -17,6 +17,10 @@ public interface ProductoRepository extends JpaRepository<Producto, UUID>, JpaSp
 
     List<Producto> findByCategoriaId(UUID categoriaId);
     boolean existsByCategoriaId(UUID categoriaId);
+    boolean existsByColorIgnoreCase(String color);
+
+    @Query("SELECT COUNT(p) > 0 FROM Producto p JOIN p.ocasiones o WHERE LOWER(o) = LOWER(:nombre)")
+    boolean existeProductoConOcasion(@Param("nombre") String nombre);
 
     @Query("SELECT p FROM Producto p JOIN FETCH p.categoria " +
            "WHERE LOWER(p.nombre) LIKE LOWER(CONCAT('%', :nombre, '%')) " +

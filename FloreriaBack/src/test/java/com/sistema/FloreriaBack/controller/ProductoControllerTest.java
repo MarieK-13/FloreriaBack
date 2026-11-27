@@ -1,9 +1,12 @@
 package com.sistema.FloreriaBack.controller;
 
+import com.sistema.FloreriaBack.dto.request.ProductoFiltroDTO;
 import com.sistema.FloreriaBack.dto.request.ProductoRequestDTO;
 import com.sistema.FloreriaBack.dto.response.ProductoResponseDTO;
 import com.sistema.FloreriaBack.exception.BusinessRuleException;
 import com.sistema.FloreriaBack.exception.ResourceNotFoundException;
+import com.sistema.FloreriaBack.model.enums.Tamano;
+import com.sistema.FloreriaBack.model.enums.TipoProducto;
 import com.sistema.FloreriaBack.service.ProductoService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -58,7 +61,10 @@ class ProductoControllerTest extends BaseControllerTest {
                                 .stock(10)
                                 .disponible(true)
                                 .color("Rojo")
-                                .tamano("Grande")
+                                .tamano(Tamano.GRANDE)
+                                .tipo(TipoProducto.PRODUCTO)
+                                .destacado(false)
+                                .categoriaId(categoriaId)
                                 .categoriaNombre("Flores")
                                 .build();
         }
@@ -71,7 +77,7 @@ class ProductoControllerTest extends BaseControllerTest {
                                     "precio": 25.00,
                                     "stock": 10,
                                     "color": "Rojo",
-                                    "tamano": "Grande",
+                                    "tamano": "GRANDE",
                                     "categoriaId": "%s"
                                 }
                                 """.formatted(catId);
@@ -133,8 +139,7 @@ class ProductoControllerTest extends BaseControllerTest {
         @Test
         @DisplayName("GET /api/productos - Debe listar todos los productos y retornar 200 OK")
         void listar_Exitoso() throws Exception {
-                when(productoService.filtrarCatalogo(
-                                null, null, null, null, null, null, null, null, null))
+                when(productoService.filtrarCatalogo(any(ProductoFiltroDTO.class)))
                                 .thenReturn(List.of(responseDTO));
 
                 mockMvc.perform(get("/api/productos"))
@@ -143,23 +148,20 @@ class ProductoControllerTest extends BaseControllerTest {
                                 .andExpect(jsonPath("$[0].id").value(productoId.toString()))
                                 .andExpect(jsonPath("$[0].nombre").value("Rosas Rojas"));
 
-                verify(productoService, times(1)).filtrarCatalogo(
-                                null, null, null, null, null, null, null, null, null);
+                verify(productoService, times(1)).filtrarCatalogo(any(ProductoFiltroDTO.class));
         }
 
         @Test
         @DisplayName("GET /api/productos - Debe retornar lista vacía cuando no existen productos")
         void listar_ListaVacia() throws Exception {
-                when(productoService.filtrarCatalogo(
-                                null, null, null, null, null, null, null, null, null))
+                when(productoService.filtrarCatalogo(any(ProductoFiltroDTO.class)))
                                 .thenReturn(Collections.emptyList());
 
                 mockMvc.perform(get("/api/productos"))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$", hasSize(0)));
 
-                verify(productoService, times(1)).filtrarCatalogo(
-                                null, null, null, null, null, null, null, null, null);
+                verify(productoService, times(1)).filtrarCatalogo(any(ProductoFiltroDTO.class));
         }
 
         @Test

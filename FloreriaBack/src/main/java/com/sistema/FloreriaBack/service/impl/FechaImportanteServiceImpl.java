@@ -1,14 +1,13 @@
 package com.sistema.FloreriaBack.service.impl;
 
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sistema.FloreriaBack.dto.request.FechaImportanteRequestDTO;
 import com.sistema.FloreriaBack.dto.response.FechaImportanteResponseDTO;
+import com.sistema.FloreriaBack.exception.ResourceNotFoundException;
 import com.sistema.FloreriaBack.mapper.FechaImportanteMapper;
 import com.sistema.FloreriaBack.model.FechaImportante;
 import com.sistema.FloreriaBack.model.Usuario;
@@ -51,7 +50,7 @@ public class FechaImportanteServiceImpl implements FechaImportanteService {
     public FechaImportanteResponseDTO actualizarFecha(UUID id, FechaImportanteRequestDTO request) {
         Usuario usuario = obtenerUsuarioAutenticado();
         FechaImportante fechaExistente = fechaImportanteRepository.findByIdAndUsuarioId(id, usuario.getId())
-                .orElseThrow(() -> new EntityNotFoundException("Fecha importante no encontrada o no pertenece al usuario"));
+                .orElseThrow(() -> new ResourceNotFoundException("Fecha importante no encontrada o no pertenece al usuario"));
 
         fechaImportanteMapper.updateEntityFromRequest(fechaExistente, request);
         FechaImportante actualizada = fechaImportanteRepository.save(fechaExistente);
@@ -63,7 +62,7 @@ public class FechaImportanteServiceImpl implements FechaImportanteService {
     public FechaImportanteResponseDTO actualizarDiasAnticipacion(UUID id, Integer diasAnticipacion) {
         Usuario usuario = obtenerUsuarioAutenticado();
         FechaImportante fechaExistente = fechaImportanteRepository.findByIdAndUsuarioId(id, usuario.getId())
-                .orElseThrow(() -> new EntityNotFoundException("Fecha importante no encontrada o no pertenece al usuario"));
+                .orElseThrow(() -> new ResourceNotFoundException("Fecha importante no encontrada o no pertenece al usuario"));
 
         int diasValidos = (diasAnticipacion != null && List.of(1, 3, 7).contains(diasAnticipacion))
                 ? diasAnticipacion
@@ -79,14 +78,14 @@ public class FechaImportanteServiceImpl implements FechaImportanteService {
     public void eliminarFecha(UUID id) {
         Usuario usuario = obtenerUsuarioAutenticado();
         FechaImportante fechaExistente = fechaImportanteRepository.findByIdAndUsuarioId(id, usuario.getId())
-                .orElseThrow(() -> new EntityNotFoundException("Fecha importante no encontrada o no pertenece al usuario"));
+                .orElseThrow(() -> new ResourceNotFoundException("Fecha importante no encontrada o no pertenece al usuario"));
 
         fechaImportanteRepository.delete(fechaExistente);
     }
 
     private Usuario obtenerUsuarioAutenticado() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        return usuarioRepository.findByEmail(email) // <-- Ajusta si tu método es findByCorreo o findByUsername
-                .orElseThrow(() -> new UsernameNotFoundException("Usuario autenticado no encontrado: " + email));
+        return usuarioRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario autenticado no encontrado: " + email));
     }
 }

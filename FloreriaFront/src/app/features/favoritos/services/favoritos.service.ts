@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
-import { computed, inject, Injectable, signal } from '@angular/core';
-import { catchError, Observable, of, switchMap, tap } from 'rxjs';import { environment } from '../../../../environments/environment';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { catchError, Observable, of, switchMap, tap } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/services/auth.service';
 import { Product } from '../../../shared/models/product.model';
 
@@ -22,9 +23,13 @@ export class FavoritosService {
   readonly totalFavoritos = computed(() => this.idsSignal().length);
 
   constructor() {
-    if (this.estaLogueado()) {
-      this.sincronizarYCargarDesdeBackend();
-    }
+    effect(() => {
+      if (this.auth.isLoggedIn()) {
+        this.sincronizarYCargarDesdeBackend();
+      } else {
+        this.limpiarSesionLocal();
+      }
+    });
   }
 
   estaLogueado(): boolean {

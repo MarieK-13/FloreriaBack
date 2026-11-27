@@ -3,6 +3,8 @@ import { Router, RouterLink } from '@angular/router';
 import { UiButton } from '../../../../shared/components/ui-button/ui-button';
 import { MisFechasService } from '../../../../core/services/mis-fechas.service';
 import { AuthService } from '../../../../core/services/auth.service';
+import { CatalogService } from '../../../catalogo/services/catalog.service';
+import { CampaignSummary } from '../../../../shared/models/product.model';
 
 interface CampaignItem {
   id: string;
@@ -102,8 +104,10 @@ export class CampaignPanel implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly misFechasService = inject(MisFechasService);
+  private readonly catalogService = inject(CatalogService);
 
   private readonly auth = inject(AuthService);
+  private readonly campanaBackend = signal<CampaignSummary | null>(null);
   private readonly campanasAnuales: CampaignItem[] = [
     {
       id: 'san-valentin',
@@ -266,6 +270,28 @@ export class CampaignPanel implements OnInit {
   protected readonly guardandoAviso = signal(false);
 
   protected readonly nextCampaignData = computed(() => {
+    const backend = this.campanaBackend();
+    if (backend) {
+      const [y, m, d] = backend.fechaFin.split('-').map(Number);
+      const [sy, sm, sd] = backend.fechaInicio.split('-').map(Number);
+      return {
+        campaign: {
+          id: backend.id,
+          titulo: backend.nombre,
+          ocasionParam: backend.nombre,
+          descuentoTexto: backend.descripcion || `${backend.descuentoPorcentaje}% de descuento`,
+          rangoFechasTexto: `del ${sd}/${sm}/${sy} al ${d}/${m}/${y}`,
+          month: m,
+          day: d,
+          itemsIncluidos: [
+            `Hasta ${backend.descuentoPorcentaje}% de descuento`,
+            `${backend.productoIds.length} arreglos incluidos en la campaña`,
+          ],
+        },
+        targetDate: new Date(y, m - 1, d, 23, 59, 59),
+      };
+    }
+
     const current = this.now();
     const year = current.getFullYear();
 
@@ -311,6 +337,12 @@ export class CampaignPanel implements OnInit {
     }, 1000);
 
     this.destroyRef.onDestroy(() => clearInterval(interval));
+
+    this.catalogService.getActiveCampaigns().subscribe((campanas) => {
+      if (campanas.length > 0) {
+        this.campanaBackend.set(campanas[0]);
+      }
+    });
 
     if (this.auth.getToken()) {
       this.verificarSiYaEstaSuscrito();

@@ -35,6 +35,7 @@ describe('AdminProductsPage', () => {
     http
       .expectOne(`${API_BASE_URL}/categorias`)
       .flush([{ id: 'category-1', nombre: 'Ramos', descripcion: '' }]);
+    http.expectOne(`${API_BASE_URL}/colores`).flush([]);
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -87,6 +88,7 @@ describe('AdminProductsPage', () => {
     });
     http.expectOne(`${API_BASE_URL}/productos`).flush([]);
     http.expectOne(`${API_BASE_URL}/categorias`).flush([]);
+    http.expectOne(`${API_BASE_URL}/colores`).flush([]);
     await fixture.whenStable();
     fixture.detectChanges();
 

@@ -1,10 +1,15 @@
 @use '../abstracts' as *;
 
 :root {
+  color-scheme: light;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
   --color-brand: #{$color-brand};
   --color-brand-dark: #{$color-brand-dark};
   --color-brand-soft: #{$color-brand-soft};
-  --color-mintGreen: #{$color-mintGreen};
+  --color-mintGreen: #{$color-mint-green};
   --color-rose: #{$color-rose};
   --color-rose-dark: #{$color-rose-dark};
   --color-pink: #{$color-pink};
@@ -18,4 +23,34 @@
   --color-ink: #{$color-ink};
   --color-borpink: #{$color-borpink};
   --color-danger: #{$color-danger};
+
+  --font-display: 'Cormorant Garamond', serif;
+  --font-sans: 'DM Sans', 'Segoe UI', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  font-synthesis: none;
+
+  --radius-card: #{$radius-card};
+  --radius-sm: #{$radius-sm};
+  --radius-md: #{$radius-md};
+  --radius-lg: #{$radius-lg};
+  --radius-pill: #{$radius-pill};
+
+  --shadow-card: #{$shadow-card};
+  --shadow-sm: #{$shadow-sm};
+  --shadow-md: #{$shadow-md};
+
+  --space-1: #{$space-1};
+  --space-2: #{$space-2};
+  --space-3: #{$space-3};
+  --space-4: #{$space-4};
+  --space-5: #{$space-5};
+  --space-6: #{$space-6};
+  --space-7: #{$space-7};
+  --space-8: #{$space-8};
+
+  --content-width: #{$content-width};
+  --container-width: #{$container-width};
+
+  background: var(--color-cream);
+  color: var(--color-text);
 }

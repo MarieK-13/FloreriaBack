@@ -238,4 +238,40 @@ class PedidoControllerTest {
 
         verify(pedidoService, times(1)).cambiarEstado(eq(pedidoId), eq(EstadoPedido.PAGADO));
     }
+
+    @Test
+    @DisplayName("PATCH /api/pedidos/{id}/estado - Valor inválido de enum retorna 400 con campo mensaje")
+    void cambiarEstado_EnumInvalido_Retorna400ConMensaje() throws Exception {
+        mockMvc.perform(patch("/api/pedidos/{id}/estado", pedidoId)
+                        .param("nuevoEstado", "XYZ"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.mensaje", containsString("nuevoEstado")));
+
+        verify(pedidoService, never()).cambiarEstado(any(), any());
+    }
+
+    @Test
+    @DisplayName("PATCH /api/pedidos/{id}/estado - Falta parámetro nuevoEstado retorna 400 con campo mensaje")
+    void cambiarEstado_SinParametro_Retorna400ConMensaje() throws Exception {
+        mockMvc.perform(patch("/api/pedidos/{id}/estado", pedidoId))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.mensaje", containsString("nuevoEstado")));
+
+        verify(pedidoService, never()).cambiarEstado(any(), any());
+    }
+
+    @Test
+    @DisplayName("POST /api/pedidos - JSON mal formado retorna 400 con campo mensaje")
+    void crear_JsonMalFormado_Retorna400ConMensaje() throws Exception {
+        mockMvc.perform(post("/api/pedidos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{json-invalido"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.mensaje").value("El cuerpo de la solicitud no es válido"));
+
+        verify(pedidoService, never()).crear(any());
+    }
 }

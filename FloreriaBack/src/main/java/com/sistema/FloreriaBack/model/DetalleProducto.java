@@ -30,8 +30,6 @@ public class DetalleProducto {
 
     private String materiales;
 
-    private String ocasion;
-
     @Column(columnDefinition = "TEXT")
     private String instruccionesEntrega;
 }

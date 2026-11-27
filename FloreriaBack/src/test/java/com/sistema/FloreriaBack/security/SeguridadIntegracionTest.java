@@ -256,11 +256,12 @@ class SeguridadIntegracionTest {
     }
 
     // 8. USUARIO DESACTIVADO 
+    @Test
     @DisplayName("Filtro JWT: Un usuario que pasó a estar inactivo es expulsado con 401 Unauthorized")
     void peticion_ConTokenDeUsuarioQuePasoAInactivo_Retorna401() throws Exception {
         Usuario mutante = usuarioRepository.save(Usuario.builder()
                 .nombre("Usuario Mutante")
-                .email("mutante.seguridad@test.com")
+                .email("mutante." + UUID.randomUUID().toString().substring(0, 8) + "@test.com")
                 .contrasena(passwordEncoder.encode("Mutante123!"))
                 .rol(RolUsuario.CLIENTE)
                 .activo(true) 
@@ -268,12 +269,42 @@ class SeguridadIntegracionTest {
         
         String tokenMutante = jwtUtils.generarToken(UsuarioPrincipal.desde(mutante));
 
+        mockMvc.perform(get("/api/auth/me")
+                        .header("Authorization", "Bearer " + tokenMutante))
+                .andExpect(status().isOk());
+
         mutante.setActivo(false);
         usuarioRepository.save(mutante);
 
-        mockMvc.perform(get("/api/categorias")
+        mockMvc.perform(get("/api/auth/me")
                         .header("Authorization", "Bearer " + tokenMutante))
                 .andExpect(status().isUnauthorized()); 
+    }
+
+    // 9. NUEVOS CATÁLOGOS, CAMPAÑAS Y BANNERS
+    @Test
+    @DisplayName("GET públicos de colores, ocasiones, campañas y banners retornan 200 sin token")
+    void catalogosYCampanasPublicos_SinToken_Retornan200() throws Exception {
+        mockMvc.perform(get("/api/colores")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/ocasiones")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/campanas")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/banners")).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("POST /api/campanas y /api/colores con token CLIENTE retornan 403 Forbidden")
+    void crearCampanaOColor_ConTokenCliente_Retorna403() throws Exception {
+        mockMvc.perform(post("/api/colores")
+                        .header("Authorization", "Bearer " + tokenCliente)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Dorado\",\"hex\":\"#D4AF37\"}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/campanas")
+                        .header("Authorization", "Bearer " + tokenCliente)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Test\",\"fechaInicio\":\"2026-12-01\",\"fechaFin\":\"2026-12-05\",\"descuentoPorcentaje\":10}"))
+                .andExpect(status().isForbidden());
     }
 }
 

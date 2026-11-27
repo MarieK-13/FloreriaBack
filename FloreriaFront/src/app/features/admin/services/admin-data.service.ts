@@ -1,6 +1,8 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { catchError, of } from 'rxjs';
 import { API_BASE_URL } from '../../../core/api/api.config';
+import { CatalogColor, CatalogOccasion, TamanoProducto } from '../../../shared/models/product.model';
 
 export type EstadoPedidoAdmin =
   'PENDIENTE' | 'PAGADO' | 'EN_PREPARACION' | 'EN_CAMINO' | 'ENTREGADO' | 'CANCELADO';
@@ -17,15 +19,21 @@ export interface ProductoAdmin {
   nombre: string;
   descripcion: string | null;
   precio: number;
+  precioReferencia?: number | null;
+  descuentoPorcentaje?: number | null;
+  tipo?: 'PRODUCTO' | 'PACK';
+  destacado?: boolean;
+  packsRestantes?: number | null;
   stock: number;
   disponible: boolean;
   color: string | null;
-  tamano: string | null;
+  tamano: TamanoProducto | string | null;
   imagenUrl: string | null;
   imagenesGaleria: string[] | null;
   ocasiones: string[] | null;
   componentes: ComponenteProductoAdmin[] | null;
   fechaValidez: string | null;
+  categoriaId?: string | null;
   categoriaNombre: string;
 }
 
@@ -33,9 +41,13 @@ export interface ProductoAdminPayload {
   nombre: string;
   descripcion: string;
   precio: number;
+  precioReferencia: number | null;
+  descuentoPorcentaje: number | null;
+  tipo: 'PRODUCTO' | 'PACK';
+  destacado: boolean;
   stock: number;
-  color: string;
-  tamano: string;
+  color: string | null;
+  tamano: TamanoProducto | null;
   imagenUrl: string;
   imagenesGaleria: string[];
   ocasiones: string[];
@@ -126,6 +138,18 @@ export class AdminDataService {
 
   listCategories() {
     return this.http.get<CategoriaAdmin[]>(`${API_BASE_URL}/categorias`);
+  }
+
+  listColors() {
+    return this.http
+      .get<CatalogColor[]>(`${API_BASE_URL}/colores`)
+      .pipe(catchError(() => of([])));
+  }
+
+  listOccasions() {
+    return this.http
+      .get<CatalogOccasion[]>(`${API_BASE_URL}/ocasiones`)
+      .pipe(catchError(() => of([])));
   }
 
   saveCategory(id: string | null, payload: Pick<CategoriaAdmin, 'nombre' | 'descripcion'>) {

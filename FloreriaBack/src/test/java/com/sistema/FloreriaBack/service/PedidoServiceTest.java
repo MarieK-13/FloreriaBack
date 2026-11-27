@@ -54,8 +54,7 @@ class PedidoServiceTest {
                 pedidoRepository,
                 usuarioRepository,
                 productoRepository,
-                pedidoMapper
-        );
+                pedidoMapper);
 
         pedidoId = UUID.randomUUID();
         usuarioId = UUID.randomUUID();
@@ -139,7 +138,7 @@ class PedidoServiceTest {
     @Test
     @DisplayName("El flujo de recojo exige pagar en tienda después de que el pedido esté listo")
     void cambiarEstado_FlujoDeRecojoYPagoEnTienda() {
-        when(pedidoRepository.findById(pedidoId)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.buscarPorIdParaActualizar(pedidoId)).thenReturn(Optional.of(pedido));
         when(pedidoRepository.save(any(Pedido.class))).thenAnswer(inv -> inv.getArgument(0));
 
         assertThrows(
@@ -185,7 +184,7 @@ class PedidoServiceTest {
     @Test
     @DisplayName("Debe lanzar BusinessRuleException cuando el stock es insuficiente")
     void crear_StockInsuficiente_LanzaExcepcion() {
-        producto.setStock(1); 
+        producto.setStock(1);
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
         when(productoRepository.buscarPorIdParaActualizar(productoId)).thenReturn(Optional.of(producto));
 
@@ -262,7 +261,7 @@ class PedidoServiceTest {
     @Test
     @DisplayName("Debe cambiar el estado del pedido a CANCELADO y restaurar el stock del producto")
     void cambiarEstado_Cancelado_RestauraStock() {
-        when(pedidoRepository.findById(pedidoId)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.buscarPorIdParaActualizar(pedidoId)).thenReturn(Optional.of(pedido));
         when(productoRepository.buscarPorIdParaActualizar(productoId)).thenReturn(Optional.of(producto));
         when(pedidoRepository.save(any(Pedido.class))).thenReturn(pedido);
 
@@ -279,7 +278,7 @@ class PedidoServiceTest {
     void cambiarEstado_Cancelado_RestauraDisponibilidadSiEstabaAgotado() {
         producto.setStock(0);
         producto.setDisponible(false);
-        when(pedidoRepository.findById(pedidoId)).thenReturn(Optional.of(pedido));
+        when(pedidoRepository.buscarPorIdParaActualizar(pedidoId)).thenReturn(Optional.of(pedido));
         when(productoRepository.buscarPorIdParaActualizar(productoId)).thenReturn(Optional.of(producto));
         when(pedidoRepository.save(any(Pedido.class))).thenReturn(pedido);
 
@@ -289,5 +288,19 @@ class PedidoServiceTest {
         verify(productoRepository, times(1)).save(producto);
         assertEquals(2, producto.getStock());
         assertTrue(producto.getDisponible(), "El producto debe volver a estar disponible tras restaurar stock");
+    }
+
+    @Test
+    @DisplayName("Cancelar un pedido ya cancelado lanza BusinessRuleException y no repone stock")
+    void cambiarEstado_YaCancelado_NoReponeStockDosVeces() {
+        pedido.setEstado(EstadoPedido.CANCELADO);
+        when(pedidoRepository.buscarPorIdParaActualizar(pedidoId)).thenReturn(Optional.of(pedido));
+
+        assertThrows(BusinessRuleException.class,
+                () -> pedidoService.cambiarEstado(pedidoId, EstadoPedido.CANCELADO));
+
+        verify(productoRepository, never()).buscarPorIdParaActualizar(any());
+        verify(productoRepository, never()).save(any());
+        verify(pedidoRepository, never()).save(any());
     }
 }

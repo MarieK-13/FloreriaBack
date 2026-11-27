@@ -58,7 +58,6 @@ class DetalleProductoControllerTest {
                 "Regar 2 veces por semana",
                 15,
                 "Macetas de cerámica",
-                "Aniversarios",
                 "Entregar en mano"
         );
     }
@@ -70,7 +69,6 @@ class DetalleProductoControllerTest {
                     "cuidados": "Regar 2 veces por semana",
                     "duracionDias": 15,
                     "materiales": "Macetas de cerámica",
-                    "ocasion": "Aniversarios",
                     "instruccionesEntrega": "Entregar en mano"
                 }
                 """.formatted(pId);
@@ -209,7 +207,6 @@ class DetalleProductoControllerTest {
                     "cuidados": "Regar 2 veces por semana",
                     "duracionDias": 15,
                     "materiales": "Macetas de cerámica",
-                    "ocasion": "Aniversarios",
                     "instruccionesEntrega": "Entregar en mano"
                 }
                 """;

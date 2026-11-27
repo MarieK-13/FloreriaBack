@@ -1,8 +1,9 @@
 export interface Banner {
-  id: number;
+  id: string;
   titulo: string;
+  subtitulo?: string | null;
   imagenUrl: string;
-  enlaceDestino: string;
+  enlace?: string | null;
   orden: number;
   activo: boolean;
 }

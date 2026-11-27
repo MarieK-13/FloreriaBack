@@ -1,6 +1,5 @@
 import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CartService } from '../../../core/services/cart.service';
 import { BannerService } from '../../../core/services/banner.service';
 import { CatalogService } from '../../catalogo/services/catalog.service';
 import { Product } from '../../../shared/models/product.model';
@@ -252,7 +251,6 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
 })
 export class HomePage implements OnInit {
   private readonly catalogService = inject(CatalogService);
-  private readonly cartService = inject(CartService);
   private readonly bannerService = inject(BannerService);
   private readonly newTrack = viewChild<ElementRef<HTMLElement>>('newTrack');
 
@@ -262,7 +260,7 @@ export class HomePage implements OnInit {
     ...this.bannerService.bannersActivos().map((b) => ({
       tipo: 'imagen' as const,
       imagenUrl: b.imagenUrl,
-      enlaceDestino: b.enlaceDestino,
+      enlaceDestino: b.enlace || '/catalogo',
       titulo: b.titulo,
     })),
   ]);
@@ -274,16 +272,19 @@ export class HomePage implements OnInit {
 
   // Novedades: únicamente paquetes o combos (kind === 'pack'), mostrando los más recientes primero
   protected readonly newProducts = computed(() =>
-    this.products()
-      .filter((product) => product.kind === 'pack')
+    this.products().filter((product) => product.kind === 'pack'),
   );
 
-  // Productos destacados: únicamente productos unitarios (kind === 'product'), máximo 4
-  protected readonly featuredProducts = computed(() =>
-    this.products()
+  // Productos destacados: prioridad a marcados como destacado; si aún no hay, muestra productos unitarios
+  protected readonly featuredProducts = computed(() => {
+    const destacados = this.products().filter((product) => product.destacado);
+    if (destacados.length > 0) {
+      return destacados.slice(0, 4);
+    }
+    return this.products()
       .filter((product) => product.kind === 'product')
-      .slice(0, 4),
-  );
+      .slice(0, 4);
+  });
 
   protected readonly occasions = [
     { name: 'Navidad', detail: 'Diciembre', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTgp4oVBYCqv7uuMrIhblRHtkXgA3-zKfss19JIe6flLeQINL7E6LSFlqbl&s=10' },
@@ -301,6 +302,7 @@ export class HomePage implements OnInit {
   protected readonly infiniteOccasions = computed(() => [...this.occasions, ...this.occasions]);
 
   ngOnInit(): void {
+    this.bannerService.cargarBannersActivos();
     this.loadCatalog();
   }
 
@@ -340,7 +342,6 @@ export class HomePage implements OnInit {
   }
 
   protected addToCart(product: Product): void {
-    this.cartService.addProduct(product);
     this.cartMessage.set(
       product.available
         ? `${product.name} se añadió al carrito.`

@@ -2,6 +2,7 @@ package com.sistema.FloreriaBack.repository;
 
 import com.sistema.FloreriaBack.model.Categoria;
 import com.sistema.FloreriaBack.model.Producto;
+import com.sistema.FloreriaBack.model.enums.Tamano;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,7 +44,7 @@ class ProductoRepositoryTest {
                 .disponible(disponible)
                 .categoria(categoriaBase)
                 .color("Rojo")
-                .tamano("Mediano")
+                .tamano(Tamano.MEDIANO)
                 .build();
     }
 

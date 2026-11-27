@@ -71,7 +71,6 @@ class DetalleProductoServiceTest {
                 .cuidados("Regar 2 veces por semana")
                 .duracionDias(15)
                 .materiales("Macetas de cerámica")
-                .ocasion("Aniversarios")
                 .instruccionesEntrega("Entregar en mano")
                 .build();
 
@@ -80,7 +79,6 @@ class DetalleProductoServiceTest {
         requestDTO.setCuidados("Regar 2 veces por semana");
         requestDTO.setDuracionDias(15);
         requestDTO.setMateriales("Macetas de cerámica");
-        requestDTO.setOcasion("Aniversarios");
         requestDTO.setInstruccionesEntrega("Entregar en mano");
     }
 
@@ -195,7 +193,7 @@ class DetalleProductoServiceTest {
     @DisplayName("Actualizar: modifica la ficha técnica sin cambiar el producto al que pertenece")
     void actualizar_Exitoso() {
         DetalleProductoUpdateRequestDTO cambios = new DetalleProductoUpdateRequestDTO(
-                "Regar 3 veces por semana", 20, "Caja de madera", "Cumpleaños", "Dejar en recepción");
+                "Regar 3 veces por semana", 20, "Caja de madera", "Dejar en recepción");
         when(detalleProductoRepository.findById(detalleId)).thenReturn(Optional.of(detalleProducto));
         when(detalleProductoRepository.save(any(DetalleProducto.class))).thenAnswer(inv -> inv.getArgument(0));
 

@@ -4,7 +4,7 @@ h3 {
   font-family: var(--font-display);
   font-weight: 600;
   line-height: 1.1;
-  color: var(--c-primary-dark);
+  color: var(--color-brand-dark);
 }
 
 h1 {
@@ -20,5 +20,5 @@ h3 {
 }
 
 .text-muted {
-  color: var(--c-muted);
+  color: var(--color-muted);
 }

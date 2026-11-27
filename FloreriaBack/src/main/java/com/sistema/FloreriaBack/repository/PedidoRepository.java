@@ -2,8 +2,10 @@ package com.sistema.FloreriaBack.repository;
 
 import com.sistema.FloreriaBack.model.Pedido;
 import com.sistema.FloreriaBack.model.enums.EstadoPedido;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -54,6 +56,10 @@ public interface PedidoRepository extends JpaRepository<Pedido, UUID> {
                                      @Param("estadosPagados") Set<EstadoPedido> estadosPagados);
 
    
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Pedido p WHERE p.id = :id")
+    Optional<Pedido> buscarPorIdParaActualizar(@Param("id") UUID id);
+
     @Query("SELECT p.usuario.id FROM Pedido p WHERE p.id = :pedidoId")
     Optional<UUID> buscarIdUsuarioDelPedido(@Param("pedidoId") UUID pedidoId);
 }

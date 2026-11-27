@@ -1,6 +1,7 @@
 package com.sistema.FloreriaBack.service.impl;
 
 import com.sistema.FloreriaBack.dto.response.ProductoResponseDTO;
+import com.sistema.FloreriaBack.exception.ResourceNotFoundException;
 import com.sistema.FloreriaBack.mapper.ProductoMapper;
 import com.sistema.FloreriaBack.model.Favorito;
 import com.sistema.FloreriaBack.model.Producto;
@@ -10,10 +11,8 @@ import com.sistema.FloreriaBack.repository.ProductoRepository;
 import com.sistema.FloreriaBack.repository.UsuarioRepository;
 import com.sistema.FloreriaBack.service.FavoritoService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,8 +28,8 @@ public class FavoritoServiceImpl implements FavoritoService {
     private final ProductoMapper productoMapper;
 
     private Usuario obtenerUsuarioPorEmail(String email) {
-        return usuarioRepository.findByEmail(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+        return usuarioRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
     }
 
     @Override
@@ -61,7 +60,7 @@ public class FavoritoServiceImpl implements FavoritoService {
             favoritoRepository.delete(existente.get());
         } else {
             Producto producto = productoRepository.findById(productoId)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Producto no encontrado"));
+                    .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
 
             Favorito nuevo = Favorito.builder()
                     .usuario(usuario)

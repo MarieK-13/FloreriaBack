@@ -1,5 +1,7 @@
 package com.sistema.FloreriaBack.model;
 
+import com.sistema.FloreriaBack.model.enums.Tamano;
+import com.sistema.FloreriaBack.model.enums.TipoProducto;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -36,6 +38,20 @@ public class Producto {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal precio;
 
+    @Column(precision = 10, scale = 2)
+    private BigDecimal precioReferencia;
+
+    private Integer descuentoPorcentaje;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20, columnDefinition = "varchar(20) default 'PRODUCTO'")
+    @Builder.Default
+    private TipoProducto tipo = TipoProducto.PRODUCTO;
+
+    @Builder.Default
+    @Column(columnDefinition = "boolean default false")
+    private Boolean destacado = false;
+
     @Column(nullable = false)
     private Integer stock;
 
@@ -44,7 +60,9 @@ public class Producto {
 
     private String color;
 
-    private String tamano;
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Tamano tamano;
 
     private String imagenUrl;
 

@@ -71,16 +71,19 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/productos/stock-bajo")
                         .hasAnyRole(ADMINISTRADOR, OPERARIO)
                         .requestMatchers(HttpMethod.GET,
-                                "/api/productos/**", "/api/categorias/**", "/api/detalle-productos/**")
+                                "/api/productos/**", "/api/categorias/**", "/api/detalle-productos/**",
+                                "/api/ocasiones/**", "/api/colores/**", "/api/campanas/**", "/api/banners/**")
                         .permitAll()
-                        .requestMatchers("/api/productos/**", "/api/categorias/**", "/api/detalle-productos/**")
+                        .requestMatchers(
+                                "/api/productos/**", "/api/categorias/**", "/api/detalle-productos/**",
+                                "/api/ocasiones/**", "/api/colores/**", "/api/campanas/**", "/api/banners/**")
                         .hasRole(ADMINISTRADOR)
 
                         // --- Usuarios: solo el administrador gestiona cuentas ---
                         .requestMatchers("/api/usuarios/**").hasRole(ADMINISTRADOR)
 
                         // --- Pedidos ---
-                        .requestMatchers(HttpMethod.GET, "/api/pedidos/reportes/**").hasAnyRole(ADMINISTRADOR, OPERARIO)
+                        .requestMatchers(HttpMethod.GET, "/api/pedidos/reportes/**").hasRole(ADMINISTRADOR)
                         .requestMatchers(HttpMethod.GET, "/api/pedidos").hasAnyRole(ADMINISTRADOR, OPERARIO)
                         .requestMatchers(HttpMethod.PATCH, "/api/pedidos/*/estado").hasAnyRole(ADMINISTRADOR, OPERARIO)
                        

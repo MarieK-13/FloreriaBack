@@ -408,13 +408,12 @@ interface IdeaProducto {
             }
           </div>
 
-          <!-- Botón directo hacia tu Chatbot de FloriaSmart (ajusta /cotizar si tu ruta tiene otro nombre) -->
-          <a routerLink="/cotizar" class="chatbot-cta-card">
+          <a routerLink="/catalogo" class="chatbot-cta-card">
             <div>
-              <strong>¿Buscas un diseño personalizado?</strong>
-              <span>Habla con nuestro asistente floral para armarlo a tu medida</span>
+              <strong>¿Buscas un diseño para tu ocasión?</strong>
+              <span>Explora nuestro catálogo floral de ramos, boxes y packs</span>
             </div>
-            <span class="chatbot-arrow">Ir al chat →</span>
+            <span class="chatbot-arrow">Ver catálogo →</span>
           </a>
         </section>
       </div>
@@ -575,9 +574,14 @@ export class MisFechasPage implements OnInit {
     return todas;
   });
 
-  protected readonly proximaFecha = computed(() => this.fechasCalculadas()[0] ?? null);
+  protected readonly proximaFecha = computed<FechaCalculada | null>(() => {
+    const lista = this.fechasCalculadas();
+    return lista.length > 0 ? lista[0] : null;
+  });
 
-  protected readonly fechaActiva = computed(() => this.fechaSeleccionada() ?? this.proximaFecha());
+  protected readonly fechaActiva = computed<FechaCalculada | null>(
+    () => this.fechaSeleccionada() ?? this.proximaFecha(),
+  );
 
   protected readonly celdasCalendario = computed<CeldaCalendario[]>(() => {
     const anio = this.anioCalendario();
@@ -615,11 +619,12 @@ export class MisFechasPage implements OnInit {
     if (reales.length > 0) {
       return reales.slice(0, 2).map((p: any) => ({
         id: p.id,
-        nombre: p.nombre,
-        categoria: p.categoria?.nombre || 'Arreglo floral',
-        precio: p.precio,
+        nombre: p.name ?? p.nombre,
+        categoria: p.category ?? p.categoriaNombre ?? 'Arreglo floral',
+        precio: p.price ?? p.precio ?? 0,
         imagenUrl:
-          p.imagenUrl ||
+          p.imageUrl ??
+          p.imagenUrl ??
           'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
         esReal: true,
       }));
@@ -684,20 +689,9 @@ export class MisFechasPage implements OnInit {
   }
 
   private cargarSugerencias(): void {
-    const svc = this.catalogService as any;
-    if (typeof svc.loadCatalog === 'function') {
-      svc.loadCatalog().subscribe({
-        next: (res: any) => this.productos.set(res?.products ?? res ?? []),
-      });
-    } else if (typeof svc.getProducts === 'function') {
-      svc.getProducts().subscribe({
-        next: (res: any) => this.productos.set(res?.products ?? res ?? []),
-      });
-    } else if (typeof svc.listar === 'function') {
-      svc.listar().subscribe({
-        next: (res: any) => this.productos.set(res ?? []),
-      });
-    }
+    this.catalogService.getCatalog().subscribe({
+      next: (catalog) => this.productos.set(catalog.products),
+    });
   }
 
   protected guardarFecha(): void {

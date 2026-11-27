@@ -1,6 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CartService } from '../../../core/services/cart.service';
+import { forkJoin } from 'rxjs';
 import { Product, ProductCategory } from '../../../shared/models/product.model';
 import { ProductCard } from '../../../shared/components/product-card/product-card';
 import { UiButton } from '../../../shared/components/ui-button/ui-button';
@@ -282,12 +282,6 @@ type FilterSection = 'categories' | 'occasions' | 'colors' | 'flowers' | 'sizes'
               }
             </div>
 
-            @if (catalogService.usandoRespaldo()) {
-              <div class="alert alert-warning" role="alert">
-                No se pudo conectar con el servidor. Mostrando catálogo de referencia en modo sin conexión.
-              </div>
-            }
-
             @if (pagedProducts().length > 0) {
               <div class="product-grid" [class.product-grid--two-cols]="gridColumns() === 2">
                 @for (product of pagedProducts(); track product.id) {
@@ -344,11 +338,12 @@ type FilterSection = 'categories' | 'occasions' | 'colors' | 'flowers' | 'sizes'
 
 export class CatalogoPage implements OnInit {
   protected readonly catalogService = inject(CatalogService);
-  private readonly cartService = inject(CartService);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly categories = signal<ProductCategory[]>([]);
   protected readonly products = signal<Product[]>([]);
+  protected readonly catalogColors = signal<string[]>([]);
+  protected readonly catalogOccasions = signal<string[]>([]);
   protected readonly isLoading = signal(true);
   protected readonly loadError = signal('');
   protected readonly categoryId = signal('');
@@ -390,16 +385,22 @@ export class CatalogoPage implements OnInit {
     () => this.categories().find((category) => category.id === this.categoryId())?.name ?? '',
   );
   protected readonly availableColors = computed(() =>
-    this.uniqueValues(this.products().map((product) => product.color)),
+    this.uniqueValues([
+      ...this.catalogColors(),
+      ...this.products().map((product) => product.color),
+    ]),
   );
 
   protected readonly availableSizes = computed(() =>
     this.uniqueValues(this.products().map((product) => product.size)),
   );
   protected readonly availableOccasions = computed(() =>
-    this.uniqueValues(
-      this.products().flatMap((product) => product.occasion.split(/[,;|]/).map((value) => value.trim())),
-    ),
+    this.uniqueValues([
+      ...this.catalogOccasions(),
+      ...this.products().flatMap((product) =>
+        product.occasion.split(/[,;|]/).map((value) => value.trim()),
+      ),
+    ]),
   );
   protected readonly filteredProducts = computed(() => {
     const search = this.flowerSearch().trim().toLocaleLowerCase('es');
@@ -491,10 +492,16 @@ export class CatalogoPage implements OnInit {
   protected loadCatalog(): void {
     this.isLoading.set(true);
     this.loadError.set('');
-    this.catalogService.getCatalog().subscribe({
-      next: (catalog) => {
+    forkJoin({
+      catalog: this.catalogService.getCatalog(),
+      colors: this.catalogService.getColors(),
+      occasions: this.catalogService.getOccasions(),
+    }).subscribe({
+      next: ({ catalog, colors, occasions }) => {
         this.categories.set(catalog.categories);
         this.products.set(catalog.products);
+        this.catalogColors.set(colors.map((c) => c.nombre));
+        this.catalogOccasions.set(occasions.map((o) => o.nombre));
         const requestedCategory = this.route.snapshot.queryParamMap.get('categoria') ?? '';
         const category = catalog.categories.find(
           (item) =>
@@ -611,7 +618,6 @@ export class CatalogoPage implements OnInit {
   }
 
   protected addToCart(product: Product): void {
-    this.cartService.addProduct(product);
     this.cartMessage.set(
       product.available
         ? `${product.name} se añadió al carrito.`

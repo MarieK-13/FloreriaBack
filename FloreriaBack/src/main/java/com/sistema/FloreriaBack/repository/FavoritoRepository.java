@@ -22,4 +22,6 @@ public interface FavoritoRepository extends JpaRepository<Favorito, UUID> {
     Optional<Favorito> findByUsuarioIdAndProductoId(UUID usuarioId, UUID productoId);
 
     void deleteAllByUsuarioId(UUID usuarioId);
+
+    void deleteAllByProductoId(UUID productoId);
 }

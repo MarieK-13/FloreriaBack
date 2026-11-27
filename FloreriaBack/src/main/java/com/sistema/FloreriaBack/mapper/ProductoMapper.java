@@ -6,6 +6,7 @@ import com.sistema.FloreriaBack.dto.response.ProductoResponseDTO;
 import com.sistema.FloreriaBack.model.Categoria;
 import com.sistema.FloreriaBack.model.ComponenteProducto;
 import com.sistema.FloreriaBack.model.Producto;
+import com.sistema.FloreriaBack.model.enums.TipoProducto;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -23,10 +24,16 @@ public class ProductoMapper {
                         .map(c -> new ComponenteProducto(c.getCantidad(), c.getDescripcion()))
                         .collect(Collectors.toList());
 
+        TipoProducto tipo = dto.getTipo() != null ? dto.getTipo() : TipoProducto.PRODUCTO;
+
         return Producto.builder()
                 .nombre(dto.getNombre())
                 .descripcion(dto.getDescripcion())
                 .precio(dto.getPrecio())
+                .precioReferencia(dto.getPrecioReferencia())
+                .descuentoPorcentaje(dto.getDescuentoPorcentaje())
+                .tipo(tipo)
+                .destacado(Boolean.TRUE.equals(dto.getDestacado()))
                 .stock(dto.getStock())
                 .disponible(dto.getStock() != null && dto.getStock() > 0)
                 .color(dto.getColor())
@@ -47,21 +54,31 @@ public class ProductoMapper {
                         .map(c -> new ComponenteProductoDTO(c.getCantidad(), c.getDescripcion()))
                         .collect(Collectors.toList());
 
-        return new ProductoResponseDTO(
-                p.getId(),
-                p.getNombre(),
-                p.getDescripcion(),
-                p.getPrecio(),
-                p.getStock(),
-                p.getDisponible(),
-                p.getColor(),
-                p.getTamano(),
-                p.getImagenUrl(),
-                p.getImagenesGaleria() != null ? new ArrayList<>(p.getImagenesGaleria()) : new ArrayList<>(),
-                p.getOcasiones() != null ? new HashSet<>(p.getOcasiones()) : new HashSet<>(),
-                componentesDTO,
-                p.getFechaValidez(),
-                p.getCategoria() != null ? p.getCategoria().getNombre() : null
-        );
+        TipoProducto tipo = p.getTipo() != null ? p.getTipo() : TipoProducto.PRODUCTO;
+        Integer packsRestantes = tipo == TipoProducto.PACK ? p.getStock() : null;
+
+        return ProductoResponseDTO.builder()
+                .id(p.getId())
+                .nombre(p.getNombre())
+                .descripcion(p.getDescripcion())
+                .precio(p.getPrecio())
+                .precioReferencia(p.getPrecioReferencia())
+                .descuentoPorcentaje(p.getDescuentoPorcentaje())
+                .tipo(tipo)
+                .destacado(Boolean.TRUE.equals(p.getDestacado()))
+                .packsRestantes(packsRestantes)
+                .stock(p.getStock())
+                .disponible(p.getDisponible())
+                .color(p.getColor())
+                .tamano(p.getTamano())
+                .imagenUrl(p.getImagenUrl())
+                .imagenesGaleria(p.getImagenesGaleria() != null ? new ArrayList<>(p.getImagenesGaleria()) : new ArrayList<>())
+                .ocasiones(p.getOcasiones() != null ? new HashSet<>(p.getOcasiones()) : new HashSet<>())
+                .componentes(componentesDTO)
+                .fechaValidez(p.getFechaValidez())
+                .categoriaId(p.getCategoria() != null ? p.getCategoria().getId() : null)
+                .categoriaNombre(p.getCategoria() != null ? p.getCategoria().getNombre() : null)
+                .fechaCreacion(p.getFechaCreacion())
+                .build();
     }
 }

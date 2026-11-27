@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { FavoritosService } from '../services/favoritos.service';
 import { ProductCard } from '../../../shared/components/product-card/product-card';
 import { Product } from '../../../shared/models/product.model';
+import { CatalogService } from '../../catalogo/services/catalog.service';
 
 @Component({
   selector: 'app-favoritos-page',
@@ -66,6 +67,7 @@ import { Product } from '../../../shared/models/product.model';
 })
 export class FavoritosPage implements OnInit {
   protected readonly favoritosService = inject(FavoritosService);
+  private readonly catalogService = inject(CatalogService);
 
   private readonly productosBackend = signal<Product[]>([]);
   protected readonly cargando = signal<boolean>(true);
@@ -84,7 +86,9 @@ export class FavoritosPage implements OnInit {
     if (this.favoritosService.estaLogueado()) {
       this.favoritosService.obtenerProductosFavoritosBackend().subscribe({
         next: (lista) => {
-          this.productosBackend.set(lista.map((dto) => this.mapearDtoAProduct(dto)));
+          this.productosBackend.set(
+            lista.map((dto) => this.catalogService.mapProductResponse(dto)),
+          );
           this.cargando.set(false);
         },
         error: () => this.cargando.set(false),
@@ -92,20 +96,6 @@ export class FavoritosPage implements OnInit {
     } else {
       this.cargando.set(false);
     }
-  }
-
-  private mapearDtoAProduct(raw: any): Product {
-    return {
-      ...raw,
-      id: raw.id,
-      name: raw.name ?? raw.nombre ?? 'Arreglo Floral',
-      description: raw.description ?? raw.descripcion ?? '',
-      price: raw.price ?? raw.precio ?? 0,
-      imageUrl: raw.imageUrl ?? raw.imagenUrl ?? '',
-      category: raw.category ?? raw.categoria?.nombre ?? raw.categoriaNombre ?? 'Arreglos',
-      available: raw.available ?? raw.disponible ?? true,
-      tags: raw.tags ?? [],
-    } as Product;
   }
 
   protected vaciarLista(): void {

@@ -1,17 +1,24 @@
 export type ProductKind = 'product' | 'pack';
+export type TamanoProducto = 'PEQUENO' | 'MEDIANO' | 'GRANDE';
 
 export interface Product {
   id: string;
   categoryId: string;
   category: string;
   kind: ProductKind;
+  tipo?: 'PRODUCTO' | 'PACK';
   name: string;
   description: string;
   price: number;
+  precioReferencia?: number;
+  descuentoPorcentaje?: number;
+  destacado?: boolean;
+  packsRestantes?: number | null;
   stock: number;
   available: boolean;
   color: string;
   size: string;
+  tamano?: TamanoProducto | null;
   occasion: string;
   durationDays?: number;
   materials?: string;
@@ -23,6 +30,7 @@ export interface Product {
   badge?: string;
   components?: ProductComponent[];
   validUntil?: string;
+  fechaCreacion?: string;
 }
 
 export interface ProductComponent {
@@ -36,11 +44,33 @@ export interface ProductCategory {
   description: string;
 }
 
+export interface CatalogColor {
+  id: string;
+  nombre: string;
+  hex: string | null;
+}
+
+export interface CatalogOccasion {
+  id: string;
+  nombre: string;
+}
+
+export interface CampaignSummary {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  fechaInicio: string;
+  fechaFin: string;
+  descuentoPorcentaje: number;
+  activa: boolean;
+  imagenUrl: string | null;
+  productoIds: string[];
+}
+
 export interface ProductTechnicalDetails {
   productId: string;
   durationDays: number | null;
   materials: string;
-  occasion: string;
   care: string;
   deliveryInstructions: string;
 }

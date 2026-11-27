@@ -14,14 +14,14 @@ import { RouterLink } from '@angular/router';
         <nav class="footer-links" aria-label="Tienda">
           <h2>Tienda</h2>
           <a routerLink="/catalogo">Catálogo</a>
-          <a href="/#cotizador">Cotizador</a>
-          <a href="/#fechas">Mis fechas</a>
+          <a routerLink="/mis-fechas">Mis fechas</a>
+          <a routerLink="/favoritos">Mis favoritos</a>
         </nav>
         <nav class="footer-links" aria-label="Ayuda">
           <h2>Ayuda</h2>
-          <a href="/#entregas">Entregas y devoluciones</a>
-          <a href="/#cuidados">Guía de flores</a>
-          <a href="/#contacto">Contacto</a>
+          <a routerLink="/nosotros">Nosotros y tienda</a>
+          <a routerLink="/galeria">Galería</a>
+          <a routerLink="/carrito">Carrito</a>
         </nav>
         <p class="copyright">Fotos referenciales<br />© {{ year }} FloriaSmart</p>
       </div>

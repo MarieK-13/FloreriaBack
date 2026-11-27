@@ -335,22 +335,15 @@ export class DetalleProductoPage implements OnInit {
       return;
     }
 
-    this.catalogService.getCatalog().subscribe({
-      next: (catalog) => {
-        const foundProduct = catalog.products.find((item) => item.id === productId);
-        if (!foundProduct) {
-          this.loadError.set('No encontramos este arreglo en el catálogo.');
-          this.isLoading.set(false);
-          return;
-        }
-
+    this.catalogService.getProductById(productId).subscribe({
+      next: (foundProduct) => {
         this.product.set(foundProduct);
         this.selectedImage.set(foundProduct.galleryImages?.[0] ?? foundProduct.imageUrl ?? '');
         this.quantity.set(1);
         this.isLoading.set(false);
       },
       error: () => {
-        this.loadError.set('No se pudo cargar el detalle del producto.');
+        this.loadError.set('No se encontró este arreglo o no se pudo cargar el detalle.');
         this.isLoading.set(false);
       },
     });

@@ -86,7 +86,7 @@ const ORDER_STATUS_LABELS: Record<EstadoPedidoAdmin, string> = {
                     </td>
                     <td>{{ order.usuarioNombre || 'Cliente' }}</td>
                     <td class="order-products">
-                      @for (detail of order.detalles; track detail.productoId) {
+                      @for (detail of order.detalles; track $index) {
                         <span>{{ detail.cantidad }} × {{ detail.productoNombre }}</span>
                       }
                     </td>

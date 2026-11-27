@@ -63,7 +63,7 @@ public class PedidoServiceImpl implements PedidoService {
     @Override
     @Transactional
     public PedidoResponseDTO crearParaCliente(String emailUsuario, CheckoutClienteRequestDTO dto) {
-        Usuario usuario = usuarioRepository.findByEmail(emailUsuario)
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(emailUsuario)
                 .orElseThrow(
                         () -> new ResourceNotFoundException("Usuario no encontrado con email: " + emailUsuario));
         return procesarCreacionPedido(usuario, dto.getDireccionEntrega(), dto.getInstruccionesEntrega(), dto.getDetalles());
@@ -72,7 +72,7 @@ public class PedidoServiceImpl implements PedidoService {
     @Override
     @Transactional(readOnly = true)
     public List<PedidoResponseDTO> listarMisPedidos(String emailUsuario) {
-        Usuario usuario = usuarioRepository.findByEmail(emailUsuario)
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(emailUsuario)
                 .orElseThrow(
                         () -> new ResourceNotFoundException("Usuario no encontrado con email: " + emailUsuario));
         return pedidoRepository.findByUsuarioId(usuario.getId()).stream()
@@ -166,7 +166,7 @@ public class PedidoServiceImpl implements PedidoService {
     @Transactional
     @Override
     public PedidoResponseDTO cambiarEstado(UUID id, EstadoPedido nuevoEstado) {
-        Pedido pedido = pedidoRepository.findById(id)
+        Pedido pedido = pedidoRepository.buscarPorIdParaActualizar(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado"));
 
         if (!pedido.getEstado().puedePasarA(nuevoEstado)) {

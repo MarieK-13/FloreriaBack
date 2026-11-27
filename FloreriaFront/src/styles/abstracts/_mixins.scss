@@ -8,15 +8,15 @@
 }
 
 @mixin card($padding: $space-5) {
-  background: #fff;
-  border: 1px solid var(--c-border);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: $radius-lg;
   box-shadow: $shadow-sm;
   padding: $padding;
 }
 
 @mixin focus-ring {
-  outline: 2px solid var(--c-primary);
+  outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
 
