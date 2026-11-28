@@ -19,7 +19,6 @@ public class UsuarioResponseDTO {
     private RolUsuario rol;
     private boolean activo;
 
-    /** Constructor solo con los datos básicos (lo usan las pruebas anteriores). */
     public UsuarioResponseDTO(UUID id, String nombre, String email, RolUsuario rol, boolean activo) {
         this(id, nombre, null, email, null, null, null, rol, activo);
     }

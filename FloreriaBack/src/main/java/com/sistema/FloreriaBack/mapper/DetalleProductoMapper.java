@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class DetalleProductoMapper {
-
     public DetalleProducto toEntity(DetalleProductoRequestDTO dto, Producto producto) {
         return DetalleProducto.builder()
                 .producto(producto)

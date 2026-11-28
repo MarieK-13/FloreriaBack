@@ -17,7 +17,6 @@ import java.util.UUID;
 
 @Service
 public class OcasionServiceImpl implements OcasionService {
-
     private final OcasionRepository repository;
     private final ProductoRepository productoRepository;
     private final OcasionMapper mapper;
@@ -72,9 +71,10 @@ public class OcasionServiceImpl implements OcasionService {
     @Override
     @Transactional
     public void eliminar(UUID id) {
-        Ocasion ocasion = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Ocasión no encontrada: " + id));
-        if (productoRepository.existeProductoConOcasion(ocasion.getNombre())) {
+        if (!repository.existsById(id)) {
+            throw new ResourceNotFoundException("Ocasión no encontrada: " + id);
+        }
+        if (productoRepository.existsByOcasionesId(id)) {
             throw new BusinessRuleException("No se puede eliminar la ocasión porque tiene productos asociados");
         }
         repository.deleteById(id);

@@ -1,11 +1,9 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, of } from 'rxjs';
 import { API_BASE_URL } from '../../../core/api/api.config';
 import { CatalogColor, CatalogOccasion, TamanoProducto } from '../../../shared/models/product.model';
 
-export type EstadoPedidoAdmin =
-  'PENDIENTE' | 'PAGADO' | 'EN_PREPARACION' | 'EN_CAMINO' | 'ENTREGADO' | 'CANCELADO';
 
 export type RolUsuarioAdmin = 'ADMINISTRADOR' | 'OPERARIO' | 'CLIENTE';
 
@@ -25,6 +23,7 @@ export interface ProductoAdmin {
   destacado?: boolean;
   packsRestantes?: number | null;
   stock: number;
+  stockMinimo?: number | null;
   disponible: boolean;
   color: string | null;
   tamano: TamanoProducto | string | null;
@@ -46,6 +45,7 @@ export interface ProductoAdminPayload {
   tipo: 'PRODUCTO' | 'PACK';
   destacado: boolean;
   stock: number;
+  stockMinimo: number;
   color: string | null;
   tamano: TamanoProducto | null;
   imagenUrl: string;
@@ -60,23 +60,6 @@ export interface CategoriaAdmin {
   id: string;
   nombre: string;
   descripcion: string | null;
-}
-
-export interface PedidoAdmin {
-  id: string;
-  fechaPedido: string;
-  total: number;
-  direccionEntrega: string;
-  instruccionesEntrega: string | null;
-  estado: EstadoPedidoAdmin;
-  usuarioId: string;
-  usuarioNombre: string | null;
-  detalles: {
-    productoId: string;
-    productoNombre: string;
-    cantidad: number;
-    subtotal: number;
-  }[];
 }
 
 export interface UsuarioAdmin {
@@ -160,15 +143,6 @@ export class AdminDataService {
 
   deleteCategory(id: string) {
     return this.http.delete<void>(`${API_BASE_URL}/categorias/${id}`);
-  }
-
-  listOrders() {
-    return this.http.get<PedidoAdmin[]>(`${API_BASE_URL}/pedidos`);
-  }
-
-  updateOrderStatus(id: string, estado: EstadoPedidoAdmin) {
-    const params = new HttpParams().set('nuevoEstado', estado);
-    return this.http.patch<PedidoAdmin>(`${API_BASE_URL}/pedidos/${id}/estado`, null, { params });
   }
 
   listUsers() {

@@ -15,7 +15,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/campanas")
 public class CampanaController {
-
     private final CampanaService service;
 
     public CampanaController(CampanaService service) {

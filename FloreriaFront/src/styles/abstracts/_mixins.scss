@@ -33,3 +33,30 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+@function tono($nombre, $clave) {
+  @return map.get(map.get($tonos, $nombre), $clave);
+}
+
+@mixin superficie($padding: $space-5) {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: $radius-md;
+  box-shadow: $shadow-sm;
+  padding: $padding;
+}
+
+@mixin eyebrow {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+@mixin cifra($tamano: 2rem) {
+  font-family: $font-display;
+  font-size: $tamano;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-ink);
+  font-variant-numeric: lining-nums tabular-nums;
+}

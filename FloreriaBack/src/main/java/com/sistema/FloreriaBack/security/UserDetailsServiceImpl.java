@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UserDetailsServiceImpl implements UserDetailsService {
-
     private final UsuarioRepository usuarioRepository;
 
     public UserDetailsServiceImpl(UsuarioRepository usuarioRepository) {
@@ -19,7 +18,6 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        // Sin distinguir mayúsculas: "Maria@Gmail.com" y "maria@gmail.com" son la misma cuenta
         String emailBuscado = email == null ? "" : email.trim();
         return usuarioRepository.findByEmailIgnoreCase(emailBuscado)
                 .map(UsuarioPrincipal::desde)

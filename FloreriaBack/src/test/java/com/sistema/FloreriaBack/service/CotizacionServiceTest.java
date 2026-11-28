@@ -28,7 +28,6 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class CotizacionServiceTest {
-
     @Mock
     private CotizacionRepository cotizacionRepository;
 
@@ -132,7 +131,7 @@ class CotizacionServiceTest {
     @Test
     @DisplayName("Debe lanzar BusinessRuleException cuando el stock es insuficiente")
     void crearCotizacion_StockInsuficiente_LanzaExcepcion() {
-        producto.setStock(1); 
+        producto.setStock(1);
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
         when(productoRepository.findById(productoId)).thenReturn(Optional.of(producto));
 
@@ -148,7 +147,7 @@ class CotizacionServiceTest {
     @Test
     @DisplayName("Debe lanzar BusinessRuleException cuando el total supera el presupuesto del cliente")
     void crearCotizacion_SuperaPresupuesto_LanzaExcepcion() {
-        requestDTO.setPresupuesto(new BigDecimal("20.00")); 
+        requestDTO.setPresupuesto(new BigDecimal("20.00"));
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
         when(productoRepository.findById(productoId)).thenReturn(Optional.of(producto));
 

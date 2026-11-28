@@ -21,10 +21,10 @@ import org.hibernate.annotations.CreationTimestamp;
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(of = "id")
-@ToString(exclude = { "categoria", "ocasiones" })
+@ToString(exclude = { "categoria", "color", "ocasiones" })
 @Entity
 @Builder
-@Table(name = "producto")
+@Table(name = "producto", indexes = @Index(name = "idx_producto_categoria_disponible", columnList = "categoria_id, disponible"))
 public class Producto {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -56,9 +56,15 @@ public class Producto {
     private Integer stock;
 
     @Builder.Default
+    @Column(columnDefinition = "integer default 5")
+    private Integer stockMinimo = 5;
+
+    @Builder.Default
     private Boolean disponible = true;
 
-    private String color;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "color_id", foreignKey = @ForeignKey(name = "fk_producto_color"))
+    private Color color;
 
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
@@ -77,10 +83,13 @@ public class Producto {
     private Categoria categoria;
 
     @Builder.Default
-    @ElementCollection
-    @CollectionTable(name = "producto_ocasiones", joinColumns = @JoinColumn(name = "producto_id"))
-    @Column(name = "ocasion")
-    private Set<String> ocasiones = new HashSet<>();
+    @ManyToMany
+    @JoinTable(
+            name = "producto_ocasion",
+            joinColumns = @JoinColumn(name = "producto_id", foreignKey = @ForeignKey(name = "fk_producto_ocasion_producto")),
+            inverseJoinColumns = @JoinColumn(name = "ocasion_id", foreignKey = @ForeignKey(name = "fk_producto_ocasion_ocasion"))
+    )
+    private Set<Ocasion> ocasiones = new HashSet<>();
 
     @Builder.Default
     @ElementCollection

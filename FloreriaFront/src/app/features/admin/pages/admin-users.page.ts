@@ -1,6 +1,12 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
+import { KpiCard } from '../../../shared/components/dashboard/kpi-card';
+import { FilterChips, OpcionFiltro } from '../../../shared/components/panel/filter-chips';
+import { Modal } from '../../../shared/components/panel/modal';
+import { paginar, Pagination } from '../../../shared/components/panel/pagination';
+import { SearchField } from '../../../shared/components/panel/search-field';
+import { UiIcon } from '../../../shared/components/ui-icon/ui-icon';
 import {
   AdminDataService,
   adminApiErrorMessage,
@@ -13,156 +19,116 @@ const USER_ROLES: RolUsuarioAdmin[] = ['CLIENTE', 'OPERARIO', 'ADMINISTRADOR'];
 @Component({
   selector: 'app-admin-users-page',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, FilterChips, KpiCard, Modal, Pagination, SearchField, UiIcon],
   template: `
-    <section class="admin-section">
-      <header class="page-heading">
+    <section class="fs-page fs-enter">
+      <header class="fs-head">
         <div>
-          <p class="eyebrow">Acceso al sistema</p>
           <h1>Usuarios y roles</h1>
-          <p>Crea cuentas de equipo, asigna permisos y administra el acceso.</p>
+          <p>Quién entra al panel, con qué permisos y qué clientes tienen cuenta.</p>
         </div>
-        <span class="item-count">{{ filteredUsers().length }} usuarios</span>
+        <div class="fs-head__actions">
+          <button type="button" class="fs-btn" (click)="abrirModal()"><app-ui-icon name="plus" [size]="16" /> Nuevo usuario</button>
+        </div>
       </header>
 
-      @if (errorMessage()) {
-        <p class="notice notice--error" role="alert">{{ errorMessage() }}</p>
-      }
       @if (successMessage()) {
-        <p class="notice notice--success" role="status">{{ successMessage() }}</p>
+        <p class="fs-alert fs-alert--success" role="status">{{ successMessage() }}</p>
+      }
+      @if (errorMessage() && !modalAbierto()) {
+        <p class="fs-alert fs-alert--error" role="alert">{{ errorMessage() }}</p>
       }
 
-      <section class="management-panel" aria-labelledby="create-user-title">
-        <p class="eyebrow">Nuevo acceso</p>
-        <h2 id="create-user-title">Crear usuario</h2>
-        <form [formGroup]="form" (ngSubmit)="createUser()" class="user-form">
-          <label>
-            <span>Nombre *</span>
-            <input formControlName="nombre" maxlength="100" />
-            @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
-              <small>El nombre es obligatorio.</small>
-            }
-          </label>
-          <label>
-            <span>Apellidos</span>
-            <input formControlName="apellidos" maxlength="100" />
-          </label>
-          <label>
-            <span>Correo electrónico *</span>
-            <input type="email" formControlName="email" maxlength="150" />
-            @if (form.controls.email.touched && form.controls.email.invalid) {
-              <small>Ingresa un correo válido.</small>
-            }
-          </label>
-          <label>
-            <span>Teléfono</span>
-            <input type="tel" formControlName="telefono" maxlength="20" />
-          </label>
-          <label>
-            <span>Contraseña temporal *</span>
-            <input type="password" formControlName="contrasena" minlength="6" maxlength="72" />
-            @if (form.controls.contrasena.touched && form.controls.contrasena.invalid) {
-              <small>Debe tener al menos 6 caracteres.</small>
-            }
-          </label>
-          <label>
-            <span>Rol *</span>
-            <select formControlName="rol">
-              @for (role of roles; track role) {
-                <option [value]="role">{{ roleLabel(role) }}</option>
-              }
-            </select>
-          </label>
-          <div class="form-actions">
-            <button type="submit" class="primary-button" [disabled]="isSaving()">
-              {{ isSaving() ? 'Creando...' : 'Crear usuario' }}
-            </button>
-          </div>
-        </form>
-      </section>
+      <div class="fs-metrics">
+        <app-kpi-card etiqueta="Equipo" [valor]="contarRol('ADMINISTRADOR') + contarRol('OPERARIO')" [detalle]="contarRol('ADMINISTRADOR') + ' admin · ' + contarRol('OPERARIO') + ' operarios'" icono="users" tonoIcono="success" />
+        <app-kpi-card etiqueta="Clientes" [valor]="contarRol('CLIENTE')" detalle="Con cuenta en la tienda" icono="heart" tonoIcono="rose" />
+        <app-kpi-card etiqueta="Activos" [valor]="activos()" detalle="Pueden iniciar sesión" icono="check" tonoIcono="info" />
+        <app-kpi-card etiqueta="Desactivados" [valor]="users().length - activos()" detalle="Sin acceso" icono="lock" tonoIcono="neutral" />
+      </div>
 
-      <section class="management-panel" aria-labelledby="users-list-title">
-        <div class="list-heading">
-          <h2 id="users-list-title">Cuentas registradas</h2>
-          <label class="search-field">
-            <span class="visually-hidden">Buscar usuario</span>
-            <input
-              type="search"
-              [value]="searchTerm()"
-              (input)="updateSearch($event)"
-              placeholder="Buscar por nombre o correo..."
-            />
-          </label>
-        </div>
+      <div class="fs-toolbar">
+        <app-search-field class="fs-toolbar__grow" [(valor)]="searchTerm" placeholder="Buscar por nombre, correo o teléfono…" />
+        <select class="fs-select" [value]="filtroEstado()" (change)="filtroEstado.set($any($event.target).value)" aria-label="Filtrar por estado">
+          <option value="">Activos y desactivados</option>
+          <option value="ACTIVO">Solo activos</option>
+          <option value="INACTIVO">Solo desactivados</option>
+        </select>
+      </div>
+
+      <section class="fs-panel">
+        <header class="fs-panel__head">
+          <app-filter-chips [opciones]="opcionesRol()" [(seleccion)]="filtroRol" etiqueta="Filtrar por rol" />
+          <span class="fs-panel__meta">{{ filteredUsers().length }} cuentas</span>
+        </header>
 
         @if (isLoading()) {
-          <p class="list-status" role="status">Cargando usuarios...</p>
+          <div class="fs-state"><span class="fs-spinner"></span>Cargando usuarios…</div>
         } @else if (filteredUsers().length === 0) {
-          <p class="list-status">No se encontraron usuarios.</p>
+          <div class="fs-state"><strong>Ninguna cuenta coincide con la búsqueda</strong></div>
         } @else {
-          <div class="table-wrap">
-            <table>
+          <div class="tabla">
+            <table class="fs-table">
               <thead>
                 <tr>
-                  <th scope="col">Usuario</th>
-                  <th scope="col">Rol</th>
-                  <th scope="col">Acceso</th>
-                  <th scope="col">Administrar</th>
+                  <th>Usuario</th>
+                  <th>Teléfono</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th class="fs-num">Acceso</th>
                 </tr>
               </thead>
               <tbody>
-                @for (user of filteredUsers(); track user.id) {
+                @for (user of pagina(); track user.id) {
                   <tr>
                     <td>
-                      <strong>{{ user.nombre }} {{ user.apellidos || '' }}</strong>
-                      <small>{{ user.email }}</small>
+                      <div class="persona">
+                        <span [class]="'avatar avatar--' + user.rol.toLowerCase()">{{ iniciales(user) }}</span>
+                        <span>
+                          <strong>{{ user.nombre }} {{ user.apellidos ?? '' }}</strong>
+                          <small>{{ user.email }}</small>
+                        </span>
+                      </div>
                     </td>
+                    <td>{{ user.telefono || '—' }}</td>
                     <td>
                       @if (user.id === currentUserId()) {
-                        <span class="role-badge">{{ roleLabel(user.rol) }}</span>
+                        <span class="fs-badge fs-badge--success">{{ roleLabel(user.rol) }}</span>
                       } @else {
-                        <label class="visually-hidden" [for]="'role-' + user.id">
-                          Rol para {{ user.nombre }}
-                        </label>
-                        <select
-                          [id]="'role-' + user.id"
-                          [value]="selectedRole(user)"
-                          [disabled]="savingUserId() === user.id"
-                          (change)="changeSelectedRole(user, $event)"
-                        >
-                          @for (role of roles; track role) {
-                            <option [value]="role">{{ roleLabel(role) }}</option>
+                        <div class="rol-edit">
+                          <select
+                            class="fs-select fs-select--sm"
+                            [id]="'role-' + user.id"
+                            [value]="selectedRole(user)"
+                            (change)="changeSelectedRole(user, $event)"
+                            [attr.aria-label]="'Rol de ' + user.nombre"
+                          >
+                            @for (role of roles; track role) {
+                              <option [value]="role" [selected]="role === selectedRole(user)">{{ roleLabel(role) }}</option>
+                            }
+                          </select>
+                          @if (selectedRole(user) !== user.rol) {
+                            <button type="button" class="fs-btn fs-btn--sm" [disabled]="savingUserId() === user.id" (click)="saveRole(user)">Guardar</button>
                           }
-                        </select>
+                        </div>
                       }
                     </td>
                     <td>
-                      <span class="access-badge" [class.access-badge--off]="!user.activo">
-                        {{ user.activo ? 'Activo' : 'Inactivo' }}
-                      </span>
+                      <span [class]="'fs-badge fs-badge--' + (user.activo ? 'success' : 'neutral')">{{ user.activo ? 'Activo' : 'Desactivado' }}</span>
                     </td>
-                    <td class="row-actions">
-                      @if (user.id !== currentUserId()) {
-                        @if (selectedRole(user) !== user.rol) {
-                          <button
-                            type="button"
-                            class="text-button"
-                            [disabled]="savingUserId() === user.id"
-                            (click)="saveRole(user)"
-                          >
-                            Guardar rol
-                          </button>
-                        }
+                    <td class="fs-num">
+                      @if (user.id === currentUserId()) {
+                        <small class="muted">Tu cuenta</small>
+                      } @else {
                         <button
                           type="button"
-                          class="text-button"
+                          class="fs-btn fs-btn--sm"
+                          [class.fs-btn--ghost]="!user.activo"
+                          [class.fs-btn--danger]="user.activo"
                           [disabled]="savingUserId() === user.id"
                           (click)="toggleUser(user)"
                         >
                           {{ user.activo ? 'Desactivar' : 'Activar' }}
                         </button>
-                      } @else {
-                        <small class="muted">Tu cuenta</small>
                       }
                     </td>
                   </tr>
@@ -170,9 +136,64 @@ const USER_ROLES: RolUsuarioAdmin[] = ['CLIENTE', 'OPERARIO', 'ADMINISTRADOR'];
               </tbody>
             </table>
           </div>
+          <app-pagination [total]="filteredUsers().length" [porPagina]="porPagina" [(pagina)]="paginaActual" unidad="cuentas" />
         }
       </section>
     </section>
+
+    <app-modal [abierto]="modalAbierto()" titulo="Nuevo usuario" subtitulo="La persona podrá iniciar sesión con este correo y la contraseña temporal." (cerrar)="cerrarModal()">
+      <form id="form-usuario" [formGroup]="form" (ngSubmit)="createUser()" novalidate>
+        @if (errorMessage()) {
+          <p class="fs-alert fs-alert--error" role="alert">{{ errorMessage() }}</p>
+        }
+        <fieldset class="fs-form-section">
+          <legend>Datos personales</legend>
+          <div class="fs-form-grid">
+            <label class="fs-field">
+              <span>Nombre *</span>
+              <input formControlName="nombre" autocomplete="off" />
+            </label>
+            <label class="fs-field">
+              <span>Apellidos</span>
+              <input formControlName="apellidos" autocomplete="off" />
+            </label>
+            <label class="fs-field">
+              <span>Teléfono</span>
+              <input formControlName="telefono" inputmode="tel" autocomplete="off" />
+            </label>
+            <label class="fs-field">
+              <span>Correo electrónico *</span>
+              <input type="email" formControlName="email" autocomplete="off" />
+              @if (form.controls.email.invalid && form.controls.email.touched) {
+                <small class="fs-field-error">Escribe un correo válido.</small>
+              }
+            </label>
+          </div>
+        </fieldset>
+        <fieldset class="fs-form-section">
+          <legend>Acceso</legend>
+          <div class="fs-form-grid">
+            <label class="fs-field">
+              <span>Contraseña temporal *</span>
+              <input type="password" formControlName="contrasena" autocomplete="new-password" />
+              <small>Mínimo 6 caracteres. Pídele que la cambie al entrar.</small>
+            </label>
+            <div class="fs-field">
+              <span>Rol *</span>
+              <div class="fs-check-chips" role="radiogroup" aria-label="Rol">
+                @for (role of roles; track role) {
+                  <label><input type="radio" formControlName="rol" [value]="role" /> {{ roleLabel(role) }}</label>
+                }
+              </div>
+            </div>
+          </div>
+        </fieldset>
+      </form>
+      <ng-container modal-pie>
+        <button type="button" class="fs-btn fs-btn--ghost" (click)="cerrarModal()">Cancelar</button>
+        <button type="submit" form="form-usuario" class="fs-btn" [disabled]="isSaving()">{{ isSaving() ? 'Creando…' : 'Crear usuario' }}</button>
+      </ng-container>
+    </app-modal>
   `,
   styleUrl: './admin-users.page.scss',
 })
@@ -180,7 +201,12 @@ export class AdminUsersPage {
   private readonly api = inject(AdminDataService);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(NonNullableFormBuilder);
-  private readonly users = signal<UsuarioAdmin[]>([]);
+  protected readonly users = signal<UsuarioAdmin[]>([]);
+  protected readonly modalAbierto = signal(false);
+  protected readonly filtroRol = signal<'TODOS' | 'EQUIPO' | RolUsuarioAdmin>('TODOS');
+  protected readonly filtroEstado = signal<'' | 'ACTIVO' | 'INACTIVO'>('');
+  protected readonly porPagina = 10;
+  protected readonly paginaActual = signal(1);
 
   protected readonly roles = USER_ROLES;
   protected readonly selectedRoles = signal<Record<string, RolUsuarioAdmin>>({});
@@ -191,13 +217,26 @@ export class AdminUsersPage {
   protected readonly successMessage = signal('');
   protected readonly searchTerm = signal('');
   protected readonly currentUserId = computed(() => this.auth.user()?.id ?? '');
-  protected readonly filteredUsers = computed(() => {
+  private readonly buscados = computed(() => {
     const query = this.searchTerm().trim().toLocaleLowerCase();
     return this.users().filter(
       (user) =>
-        `${user.nombre} ${user.apellidos ?? ''}`.toLocaleLowerCase().includes(query) ||
-        user.email.toLocaleLowerCase().includes(query),
+        (!this.filtroEstado() || user.activo === (this.filtroEstado() === 'ACTIVO')) &&
+        (!query || `${user.nombre} ${user.apellidos ?? ''} ${user.email} ${user.telefono ?? ''}`.toLocaleLowerCase().includes(query)),
     );
+  });
+  protected readonly filteredUsers = computed(() =>
+    this.buscados().filter((u) => this.coincideRol(u, this.filtroRol())),
+  );
+  protected readonly pagina = computed(() => paginar(this.filteredUsers(), this.paginaActual(), this.porPagina));
+  protected readonly activos = computed(() => this.users().filter((u) => u.activo).length);
+  protected readonly opcionesRol = computed<OpcionFiltro[]>(() => {
+    const cuenta = (rol: 'TODOS' | 'EQUIPO' | RolUsuarioAdmin) => this.buscados().filter((u) => this.coincideRol(u, rol)).length;
+    return [
+      { valor: 'TODOS', etiqueta: 'Todos', cantidad: cuenta('TODOS') },
+      { valor: 'EQUIPO', etiqueta: 'Equipo', cantidad: cuenta('EQUIPO'), tono: 'success' },
+      { valor: 'CLIENTE', etiqueta: 'Clientes', cantidad: cuenta('CLIENTE'), tono: 'rose' },
+    ];
   });
 
   protected readonly form = this.fb.group({
@@ -211,6 +250,37 @@ export class AdminUsersPage {
 
   constructor() {
     this.loadUsers();
+    effect(() => {
+      this.searchTerm();
+      this.filtroRol();
+      this.filtroEstado();
+      this.paginaActual.set(1);
+    });
+  }
+
+  protected contarRol(rol: RolUsuarioAdmin): number {
+    return this.users().filter((u) => u.rol === rol).length;
+  }
+
+  protected iniciales(user: UsuarioAdmin): string {
+    return `${user.nombre[0] ?? ''}${user.apellidos?.[0] ?? ''}`.toLocaleUpperCase();
+  }
+
+  protected abrirModal(): void {
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.modalAbierto.set(true);
+  }
+
+  protected cerrarModal(): void {
+    this.modalAbierto.set(false);
+    this.errorMessage.set('');
+  }
+
+  private coincideRol(user: UsuarioAdmin, rol: 'TODOS' | 'EQUIPO' | RolUsuarioAdmin): boolean {
+    if (rol === 'TODOS') return true;
+    if (rol === 'EQUIPO') return user.rol !== 'CLIENTE';
+    return user.rol === rol;
   }
 
   protected roleLabel(role: RolUsuarioAdmin): string {
@@ -220,10 +290,6 @@ export class AdminUsersPage {
       CLIENTE: 'Cliente',
     };
     return labels[role];
-  }
-
-  protected updateSearch(event: Event): void {
-    this.searchTerm.set((event.target as HTMLInputElement).value);
   }
 
   protected selectedRole(user: UsuarioAdmin): RolUsuarioAdmin {
@@ -257,6 +323,7 @@ export class AdminUsersPage {
       .subscribe({
         next: () => {
           this.isSaving.set(false);
+          this.modalAbierto.set(false);
           this.successMessage.set('Usuario creado.');
           this.form.reset({
             nombre: '',

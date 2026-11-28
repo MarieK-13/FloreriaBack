@@ -11,7 +11,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface CotizacionRepository extends JpaRepository<Cotizacion, UUID> {
-
     @Override
     @EntityGraph(attributePaths = {"items", "usuario"})
     Optional<Cotizacion> findById(UUID id);
@@ -23,10 +22,8 @@ public interface CotizacionRepository extends JpaRepository<Cotizacion, UUID> {
     @EntityGraph(attributePaths = {"items", "usuario"})
     List<Cotizacion> findByUsuarioId(UUID usuarioId);
 
-    /**
-     * Seguridad: devuelve el ID del dueño de una cotización, para verificar que un CLIENTE
-     * solo consulte sus propias cotizaciones.
-     */
+    long countByEstado(com.sistema.FloreriaBack.model.enums.EstadoCotizacion estado);
+
     @Query("SELECT c.usuario.id FROM Cotizacion c WHERE c.id = :cotizacionId")
     Optional<UUID> buscarIdUsuarioDeCotizacion(@Param("cotizacionId") UUID cotizacionId);
 }

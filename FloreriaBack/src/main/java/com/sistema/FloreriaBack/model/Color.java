@@ -14,7 +14,6 @@ import java.util.UUID;
 @Entity
 @Table(name = "color")
 public class Color {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;

@@ -1,0 +1,30 @@
+@use 'sass:map';
+@use '../abstracts' as *;
+
+.fs-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+  border: 1px solid transparent;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  @each $nombre, $tono in $tonos {
+    &--#{$nombre} {
+      color: map.get($tono, 'texto');
+      background: map.get($tono, 'fondo');
+    }
+  }
+}

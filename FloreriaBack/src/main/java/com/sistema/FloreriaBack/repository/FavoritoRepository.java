@@ -12,7 +12,6 @@ import java.util.UUID;
 
 @Repository
 public interface FavoritoRepository extends JpaRepository<Favorito, UUID> {
-
     @Query("SELECT f FROM Favorito f JOIN FETCH f.producto p WHERE f.usuario.id = :usuarioId ORDER BY f.fechaCreacion DESC")
     List<Favorito> findAllByUsuarioIdWithProducto(@Param("usuarioId") UUID usuarioId);
 

@@ -10,11 +10,10 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ChatbotRequestDTO {
-
-    private UUID usuarioId; 
+    private UUID usuarioId;
 
     @NotBlank(message = "El mensaje del cliente no puede estar vacío")
-    private String mensajeCliente; 
+    private String mensajeCliente;
 
-    private BigDecimal presupuesto; 
+    private BigDecimal presupuesto;
 }

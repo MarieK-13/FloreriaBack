@@ -11,7 +11,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface CampanaRepository extends JpaRepository<Campana, UUID> {
-
     @Query("SELECT DISTINCT c FROM Campana c LEFT JOIN FETCH c.productos " +
            "WHERE c.activa = true AND :hoy BETWEEN c.fechaInicio AND c.fechaFin " +
            "ORDER BY c.fechaInicio ASC")

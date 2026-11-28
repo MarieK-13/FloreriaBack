@@ -25,7 +25,6 @@ import static com.sistema.FloreriaBack.util.DatosPersonales.normalizarTelefono;
 
 @Service
 public class AuthServiceImpl implements AuthService {
-
     private final AuthenticationManager authenticationManager;
     private final UserDetailsService userDetailsService;
     private final UsuarioService usuarioService;
@@ -44,10 +43,6 @@ public class AuthServiceImpl implements AuthService {
         this.jwtUtils = jwtUtils;
     }
 
-    /**
-     * Valida email y contraseña. Si son incorrectos, Spring lanza BadCredentialsException
-     * (respuesta 401); si el usuario está inactivo, DisabledException (respuesta 403).
-     */
     @Override
     public AuthResponseDTO login(LoginRequestDTO dto) {
         Authentication autenticacion = authenticationManager.authenticate(
@@ -56,7 +51,6 @@ public class AuthServiceImpl implements AuthService {
         return construirRespuesta(usuario);
     }
 
-    /** Registro público: siempre crea un CLIENTE y devuelve su token para que quede logueado. */
     @Override
     @Transactional
     public AuthResponseDTO registrar(RegistroRequestDTO dto) {
@@ -70,10 +64,8 @@ public class AuthServiceImpl implements AuthService {
         nuevo.setContrasena(dto.getContrasena());
         nuevo.setRol(RolUsuario.CLIENTE);
 
-        // valida email repetido y cifra la contraseña con BCrypt
         UsuarioResponseDTO creado = usuarioService.registrar(nuevo);
 
-        // Deja constancia de cuándo aceptó los términos (el DTO ya exige aceptaTerminos = true)
         usuarioRepository.findById(creado.getId())
                 .ifPresent(usuario -> usuario.setTerminosAceptadosEn(LocalDateTime.now()));
 

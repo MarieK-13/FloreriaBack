@@ -14,7 +14,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UsuarioUpdateRequestDTO {
-
     @NotBlank(message = "El nombre es obligatorio")
     @Size(max = 100, message = "El nombre no debe superar 100 caracteres")
     private String nombre;
@@ -27,6 +26,6 @@ public class UsuarioUpdateRequestDTO {
     @NotNull(message = "Debe indicar el rol")
     private RolUsuario rol;
 
-    @Pattern(regexp = "^$|^.{6,}$", message = "La contraseña debe tener al menos 6 caracteres")
+    @Pattern(regexp = "^$|^.{6,72}$", message = "La contraseña debe tener entre 6 y 72 caracteres")
     private String contrasena;
 }

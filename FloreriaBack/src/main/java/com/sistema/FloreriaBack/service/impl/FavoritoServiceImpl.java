@@ -21,7 +21,6 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class FavoritoServiceImpl implements FavoritoService {
-
     private final FavoritoRepository favoritoRepository;
     private final UsuarioRepository usuarioRepository;
     private final ProductoRepository productoRepository;

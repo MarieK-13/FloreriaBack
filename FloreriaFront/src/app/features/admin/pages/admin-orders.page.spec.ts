@@ -3,9 +3,35 @@ import localeEsPe from '@angular/common/locales/es-PE';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { API_BASE_URL } from '../../../core/api/api.config';
+import { Pedido } from '../../../shared/models/pedido.model';
 import { AdminOrdersPage } from './admin-orders.page';
+
+const pedidoBase: Pedido = {
+  id: 'order-1',
+  fechaPedido: '2026-11-15T12:00:00',
+  total: 40,
+  estado: 'PAGO_POR_VALIDAR',
+  estadosSiguientes: ['PAGADO', 'PENDIENTE_PAGO', 'CANCELADO'],
+  usuarioId: 'user-1',
+  usuarioNombre: 'Ana Flores',
+  instruccionesEntrega: null,
+  fechaRecojo: '2026-11-16',
+  franjaHoraria: 'TARDE',
+  nombreRecoge: 'Ana Flores',
+  telefonoRecoge: null,
+  mensajeTarjeta: null,
+  metodoPago: 'YAPE',
+  numeroOperacion: 'OP123456',
+  expiraEn: null,
+  fechaPagoConfirmado: null,
+  codigoRecojo: null,
+  limiteRecojo: null,
+  motivoCancelacion: null,
+  detalles: [],
+};
 
 describe('AdminOrdersPage', () => {
   let http: HttpTestingController;
@@ -14,61 +40,74 @@ describe('AdminOrdersPage', () => {
     registerLocaleData(localeEsPe);
     await TestBed.configureTestingModule({
       imports: [AdminOrdersPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => {
-    http.verify();
-  });
+  afterEach(() => http.verify());
 
-  it('actualiza el estado usando una transición permitida', async () => {
+  it('confirma un pago con la transición que envía el backend', async () => {
     const fixture = TestBed.createComponent(AdminOrdersPage);
     fixture.detectChanges();
-    http.expectOne(`${API_BASE_URL}/pedidos`).flush([
-      {
-        id: 'order-1',
-        fechaPedido: '2026-11-15T12:00:00',
-        total: 40,
-        direccionEntrega: 'Ica',
-        instruccionesEntrega: null,
-        estado: 'PENDIENTE',
-        usuarioId: 'user-1',
-        usuarioNombre: 'Ana Flores',
-        detalles: [],
-      },
-    ]);
+    http.expectOne(`${API_BASE_URL}/pedidos`).flush([pedidoBase]);
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const stateSelect = fixture.nativeElement.querySelector(
-      'select[id="order-state-order-1"]',
-    ) as HTMLSelectElement;
-    stateSelect.value = 'EN_PREPARACION';
-    stateSelect.dispatchEvent(new Event('change', { bubbles: true }));
-
-    const updateRequest = http.expectOne(
-      `${API_BASE_URL}/pedidos/order-1/estado?nuevoEstado=EN_PREPARACION`,
+    const boton = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(
+      (b) => b.textContent?.trim() === 'Confirmar pago',
     );
-    expect(updateRequest.request.method).toBe('PATCH');
-    expect(updateRequest.request.body).toBeNull();
-    updateRequest.flush({
-      id: 'order-1',
-      fechaPedido: '2026-11-15T12:00:00',
-      total: 40,
-      direccionEntrega: 'Ica',
-      instruccionesEntrega: null,
-      estado: 'EN_PREPARACION',
-      usuarioId: 'user-1',
-      usuarioNombre: 'Ana Flores',
-      detalles: [],
-    });
+    expect(boton).toBeTruthy();
+    boton!.click();
+
+    const req = http.expectOne(`${API_BASE_URL}/pedidos/order-1/estado?nuevoEstado=PAGADO`);
+    expect(req.request.method).toBe('PATCH');
+    req.flush({ ...pedidoBase, estado: 'PAGADO', estadosSiguientes: ['EN_PREPARACION', 'CANCELADO'] });
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'Pedido actualizado a "En preparación".',
+    expect(fixture.nativeElement.textContent).toContain('No hay pedidos en esta vista');
+  });
+
+  it('pide motivo antes de rechazar un pago', async () => {
+    const fixture = TestBed.createComponent(AdminOrdersPage);
+    fixture.detectChanges();
+    http.expectOne(`${API_BASE_URL}/pedidos`).flush([pedidoBase]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const rechazar = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(
+      (b) => b.textContent?.trim() === 'Rechazar pago',
     );
+    rechazar!.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="dialog"] textarea')).toBeTruthy();
+    http.expectNone(`${API_BASE_URL}/pedidos/order-1/estado?nuevoEstado=PENDIENTE_PAGO`);
+  });
+
+  it('abre la vista y la búsqueda indicadas en el enlace del dashboard', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [AdminOrdersPage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ vista: 'TODOS', q: 'op123456' }) } },
+        },
+      ],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(AdminOrdersPage);
+    fixture.detectChanges();
+    http.expectOne(`${API_BASE_URL}/pedidos`).flush([pedidoBase, { ...pedidoBase, id: 'order-2', numeroOperacion: 'XYZ999', usuarioNombre: 'Luis Rojas', nombreRecoge: 'Luis Rojas' }]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const texto: string = fixture.nativeElement.textContent;
+    expect(texto).toContain('Ana Flores');
+    expect(texto).not.toContain('Luis Rojas');
   });
 });

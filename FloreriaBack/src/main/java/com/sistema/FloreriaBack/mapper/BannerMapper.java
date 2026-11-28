@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class BannerMapper {
-
     public Banner toEntity(BannerRequestDTO dto) {
         return Banner.builder()
                 .titulo(dto.getTitulo().trim())

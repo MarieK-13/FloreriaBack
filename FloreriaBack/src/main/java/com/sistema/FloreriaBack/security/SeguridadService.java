@@ -11,7 +11,6 @@ import java.util.UUID;
 
 @Component("seguridad")
 public class SeguridadService {
-
     private static final String ROL_ADMINISTRADOR = "ROLE_ADMINISTRADOR";
     private static final String ROL_OPERARIO = "ROLE_OPERARIO";
 
@@ -55,10 +54,6 @@ public class SeguridadService {
     }
 
     private UsuarioPrincipal usuarioActual() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof UsuarioPrincipal principal) {
-            return principal;
-        }
-        return null;
+        return UsuarioActual.obtener().orElse(null);
     }
 }

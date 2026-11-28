@@ -10,7 +10,6 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class JwtUtilsTest {
-
     private static final String SECRETO = "clave-de-prueba-para-tests-de-floriasmart-2026";
 
     private JwtUtils jwtUtils;

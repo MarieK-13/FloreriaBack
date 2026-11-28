@@ -8,7 +8,6 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
   imports: [RouterLink, SectionHeading, UiButton],
   template: `
     <div class="about-page page-width">
-      <!-- 1. Hero editorial con foto circular y detalles flotantes -->
       <section class="about-hero" aria-labelledby="about-title">
         <div class="about-copy">
           <span class="eyebrow-pill">✿ Taller floral en Ica</span>
@@ -45,7 +44,6 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
         </div>
       </section>
 
-      <!-- 2. Cifras de confianza -->
       <section class="stats-bar" aria-label="Nuestra trayectoria en números">
         @for (stat of stats; track stat.label) {
           <div class="stat-item">
@@ -55,7 +53,6 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
         }
       </section>
 
-      <!-- 3. Cómo trabajamos (Tarjetas conectadas con paso, icono y tiempo) -->
       <section class="steps-section" aria-labelledby="steps-title">
         <app-section-heading
           headingId="steps-title"
@@ -77,7 +74,6 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
         </div>
       </section>
 
-      <!-- 4. Nuestra esencia (4 pilares) -->
       <section class="values-section" aria-labelledby="values-title">
         <app-section-heading
           headingId="values-title"
@@ -95,7 +91,6 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
         </div>
       </section>
 
-      <!-- 5. Visítanos + Mapa UNIFICADOS en una sola tarjeta dividida -->
       <section id="visitanos" class="visit-unified" aria-labelledby="visit-title">
         <div class="visit-info">
           <span class="eyebrow">Ven a conocernos</span>
@@ -105,7 +100,6 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
             arreglo ideal según tu ocasión.
           </p>
 
-          <!-- Bloque destacado de Horario de Atención -->
           <div class="schedule-box">
             <div class="schedule-header">
               <span class="status-dot" aria-hidden="true"></span>

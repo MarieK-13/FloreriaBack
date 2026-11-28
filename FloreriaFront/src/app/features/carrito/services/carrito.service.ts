@@ -1,9 +1,6 @@
-import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
-import { environment } from '../../../../environments/environment';
 import { Product } from '../../../shared/models/product.model';
-import { CarritoItem, CheckoutClientePayload } from '../models/carrito.model';
+import { CarritoItem } from '../models/carrito.model';
 import { ToastService } from '../../../shared/components/toast-notification/service/toast.service';
 import { AuthService } from '../../../core/services/auth.service';
 
@@ -12,9 +9,7 @@ import { AuthService } from '../../../core/services/auth.service';
 })
 
 export class CarritoService {
-  private readonly http = inject(HttpClient);
   private readonly toastService = inject(ToastService);
-  private readonly apiUrl = `${environment.apiUrl}/pedidos/mis-pedidos`;
   private readonly STORAGE_KEY = 'floriasmart_carrito';
 
   private readonly auth = inject(AuthService);
@@ -121,26 +116,8 @@ export class CarritoService {
     }
   }
 
-  confirmarPedido(direccionEntrega: string, instruccionesEntrega: string): Observable<any> {
-    const payload: CheckoutClientePayload = {
-      direccionEntrega: direccionEntrega.trim(),
-      instruccionesEntrega: instruccionesEntrega.trim(),
-      detalles: this.itemsSignal().map((item) => ({
-        productoId: item.producto.id,
-        cantidad: item.cantidad,
-      })),
-    };
-
-    return this.http.post<any>(this.apiUrl, payload).pipe(
-      tap(() => {
-        this.vaciarCarrito(false);
-        this.toastService.mostrar(
-          '¡Pedido confirmado!',
-          'Estamos preparando tu arreglo floral',
-          'success',
-        );
-      }),
-    );
+  lineasParaPedido(): { productoId: string; cantidad: number }[] {
+    return this.itemsSignal().map((item) => ({ productoId: item.producto.id, cantidad: item.cantidad }));
   }
 
   private guardarEstado(items: CarritoItem[]): void {

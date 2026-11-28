@@ -11,7 +11,6 @@ import java.util.UUID;
 
 @Component
 public class CampanaMapper {
-
     public Campana toEntity(CampanaRequestDTO dto) {
         return Campana.builder()
                 .nombre(dto.getNombre().trim())

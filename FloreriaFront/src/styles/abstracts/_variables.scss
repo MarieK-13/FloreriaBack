@@ -44,3 +44,40 @@ $space-8: 64px;
 
 $content-width: 76rem;
 $container-width: 1104px;
+
+// Colores por estado; los usan badges, leyendas, gráficos e íconos
+$tonos: (
+  'neutral': (
+    'texto': #6b645d,
+    'fondo': #f4f1ec,
+    'solido': #b9b1a6,
+  ),
+  'info': (
+    'texto': #2d5f9a,
+    'fondo': #e9f0fa,
+    'solido': #6a98d4,
+  ),
+  'warning': (
+    'texto': #9a6200,
+    'fondo': #fff3dc,
+    'solido': #e2a33a,
+  ),
+  'success': (
+    'texto': $color-brand-dark,
+    'fondo': $color-brand-soft,
+    'solido': $color-brand,
+  ),
+  'danger': (
+    'texto': $color-danger,
+    'fondo': #fde8ee,
+    'solido': #d64a78,
+  ),
+  'rose': (
+    'texto': $color-rose-dark,
+    'fondo': $color-rose,
+    'solido': $color-pink,
+  ),
+);
+
+$font-display: 'Cormorant Garamond', Georgia, serif;
+$track: #f1ede7;

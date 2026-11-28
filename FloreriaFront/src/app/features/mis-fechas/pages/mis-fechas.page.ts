@@ -9,6 +9,8 @@ import {
 import { CatalogService } from '../../../features/catalogo/services/catalog.service';
 import { AuthService } from '../../../core/services/auth.service';
 
+const CLAVE_BORRADOR = 'floriasmart.fecha-pendiente';
+
 interface FechaCalculada extends FechaImportanteResponse {
   diaNumero: string;
   mesCorto: string;
@@ -38,7 +40,6 @@ interface IdeaProducto {
   imports: [CommonModule, ReactiveFormsModule, RouterLink],
   template: `
     <div class="dates-page full-bounds">
-      <!-- 1. Cabecera editorial -->
       <header class="dates-header">
         <div>
           <span class="eyebrow-tag">AGENDA FLORAL PERSONAL</span>
@@ -66,7 +67,6 @@ interface IdeaProducto {
         </div>
       </header>
 
-      <!-- 2. Guía rápida: 3 pasos -->
       <section class="steps-strip" aria-label="Cómo funciona tu agenda">
         <article class="step-card">
           <span class="step-num">01</span>
@@ -93,7 +93,6 @@ interface IdeaProducto {
         </article>
       </section>
 
-      <!-- Aviso centrado sin botón duplicado -->
       @if (!estaLogueado()) {
         <div class="guest-banner">
           <span>
@@ -103,7 +102,6 @@ interface IdeaProducto {
         </div>
       }
 
-      <!-- 3. BLOQUE SUPERIOR: BANNER DE PRÓXIMA OCASIÓN -->
       @if (proximaFecha(); as proxima) {
         <section class="highlight-banner" aria-label="Próxima ocasión">
           <div class="highlight-banner__copy">
@@ -121,9 +119,7 @@ interface IdeaProducto {
         </section>
       }
 
-      <!-- 4. FILA CENTRAL: CALENDARIO (IZQUIERDA) + AGREGAR NUEVA FECHA (DERECHA) -->
       <div class="top-workspace-grid">
-        <!-- Izquierda: Calendario Visual Estético -->
         <section class="calendar-card" aria-label="Calendario de fechas importantes">
           <div class="calendar-top">
             <div>
@@ -195,7 +191,6 @@ interface IdeaProducto {
           </div>
         </section>
 
-        <!-- Derecha: Formulario Agregar Fecha Importante -->
         <section class="add-date-card" aria-labelledby="add-date-title">
           <div class="add-card-intro">
             <span class="card-kicker">NUEVO RECORDATORIO</span>
@@ -230,6 +225,10 @@ interface IdeaProducto {
               <input type="date" formControlName="fecha" />
             </label>
 
+            @if (avisoBorrador()) {
+              <p class="form-notice" role="status">{{ avisoBorrador() }}</p>
+            }
+
             @if (errorMensaje()) {
               <p class="form-error">{{ errorMensaje() }}</p>
             }
@@ -247,9 +246,7 @@ interface IdeaProducto {
         </section>
       </div>
 
-      <!-- 5. FILA INFERIOR: FECHAS GUARDADAS + RECORDATORIOS + IDEAS ESTILO PINTEREST -->
       <div class="bottom-workspace-grid">
-        <!-- Columna 1: Lista de Fechas Guardadas -->
         <section class="dates-list-panel" aria-label="Tus fechas registradas">
           <div class="panel-toolbar">
             <div>
@@ -326,7 +323,6 @@ interface IdeaProducto {
           }
         </section>
 
-        <!-- Columna 2: Recordatorios y Sincronización -->
         <section class="sync-card" aria-labelledby="sync-title">
           <span class="card-kicker">NO OLVIDES NINGUNA FECHA</span>
           <h2 id="sync-title">Recordatorios y sincronización</h2>
@@ -374,7 +370,6 @@ interface IdeaProducto {
           }
         </section>
 
-        <!-- Columna 3: Selección Recomendada estilo Pinterest -->
         <section class="suggestions-card" aria-labelledby="ideas-title">
           <div class="suggestions-head">
             <div>
@@ -432,6 +427,7 @@ export class MisFechasPage implements OnInit {
   protected readonly cargando = signal<boolean>(false);
   protected readonly guardando = signal<boolean>(false);
   protected readonly errorMensaje = signal<string>('');
+  protected readonly avisoBorrador = signal<string>('');
   protected readonly avisoSync = signal<string>('');
   protected readonly diasAnticipacion = signal<number>(7);
   protected readonly fechaSeleccionada = signal<FechaCalculada | null>(null);
@@ -510,7 +506,7 @@ export class MisFechasPage implements OnInit {
     },
   ];
 
-  // Respaldo editorial para que la galería nunca aparezca vacía mientras carga o si no hay conexión
+  // Se usan si el catálogo todavía no cargó o falló
   private readonly ideasRespaldo: IdeaProducto[] = [
     {
       id: 'idea-1',
@@ -635,6 +631,7 @@ export class MisFechasPage implements OnInit {
   ngOnInit(): void {
     if (this.estaLogueado()) {
       this.cargarFechasReales();
+      this.recuperarBorrador();
     } else {
       this.fechas.set(this.fechasDemo);
     }
@@ -672,6 +669,28 @@ export class MisFechasPage implements OnInit {
     this.router.navigate(['/ingresar'], { queryParams: { redirect: '/mis-fechas' } });
   }
 
+  private guardarBorrador(): void {
+    const borrador = this.fechaForm.getRawValue();
+    if (!borrador.ocasion && !borrador.persona && !borrador.fecha) return;
+    try {
+      sessionStorage.setItem(CLAVE_BORRADOR, JSON.stringify(borrador));
+    } catch {
+      // Sin sessionStorage el invitado tendrá que escribir la fecha otra vez
+    }
+  }
+
+  private recuperarBorrador(): void {
+    try {
+      const guardado = sessionStorage.getItem(CLAVE_BORRADOR);
+      if (!guardado) return;
+      sessionStorage.removeItem(CLAVE_BORRADOR);
+      this.fechaForm.patchValue(JSON.parse(guardado));
+      this.avisoBorrador.set('Recuperamos la fecha que estabas registrando. Revísala y pulsa "Guardar en mi agenda".');
+    } catch {
+      sessionStorage.removeItem(CLAVE_BORRADOR);
+    }
+  }
+
   private cargarFechasReales(): void {
     this.cargando.set(true);
     this.misFechasService.listarMisFechas().subscribe({
@@ -696,9 +715,11 @@ export class MisFechasPage implements OnInit {
 
   protected guardarFecha(): void {
     if (!this.estaLogueado()) {
+      this.guardarBorrador();
       this.irALogin();
       return;
     }
+    this.avisoBorrador.set('');
 
     if (this.fechaForm.invalid) {
       this.fechaForm.markAllAsTouched();

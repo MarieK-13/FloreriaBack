@@ -22,7 +22,6 @@ import java.util.stream.Collectors;
 
 @Service
 public class CampanaServiceImpl implements CampanaService {
-
     private final CampanaRepository campanaRepository;
     private final ProductoRepository productoRepository;
     private final CampanaMapper mapper;

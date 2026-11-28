@@ -17,16 +17,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 import java.math.BigDecimal;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-
 @SpringBootTest
+@Import(LimpiezaBaseDatos.class)
 class TransaccionRollbackIntegracionTest {
-
     @Autowired
     private PedidoService pedidoService;
 
@@ -42,15 +42,15 @@ class TransaccionRollbackIntegracionTest {
     @Autowired
     private PedidoRepository pedidoRepository;
 
+    @Autowired
+    private LimpiezaBaseDatos limpieza;
+
     private Usuario usuario;
     private Categoria categoria;
 
     @BeforeEach
     void setUp() {
-        pedidoRepository.deleteAll();
-        productoRepository.deleteAll();
-        categoriaRepository.deleteAll();
-        usuarioRepository.deleteAll();
+        limpieza.limpiarPedidosYCatalogo();
 
         usuario = usuarioRepository.save(Usuario.builder()
                 .nombre("Cliente Transaccional")
@@ -69,7 +69,6 @@ class TransaccionRollbackIntegracionTest {
     @Test
     @DisplayName("Debe revertir (rollback) el descuento de stock si falla un producto posterior por stock insuficiente")
     void crearPedido_StockInsuficienteEnSegundoItem_EjecutaRollback() {
-        // 1. Producto 1 con stock suficiente (10 unidades)
         Producto p1 = productoRepository.save(Producto.builder()
                 .nombre("Rosas Rojas")
                 .descripcion("Docena de rosas")
@@ -79,7 +78,6 @@ class TransaccionRollbackIntegracionTest {
                 .categoria(categoria)
                 .build());
 
-        // 2. Producto 2 con stock crítico insuficiente (solo 2 unidades)
         Producto p2 = productoRepository.save(Producto.builder()
                 .nombre("Tulipanes Blancos")
                 .descripcion("Ramo de tulipanes")
@@ -89,9 +87,6 @@ class TransaccionRollbackIntegracionTest {
                 .categoria(categoria)
                 .build());
 
-        // 3. Preparar solicitud donde:
-        //    - Ítem 1 pide 4 unidades de Producto 1 (disponible: 10 -> el servicio descontaría temporalmente a 6)
-        //    - Ítem 2 pide 8 unidades de Producto 2 (disponible: solo 2 -> lanza BusinessRuleException)
         DetallePedidoRequestDTO item1 = new DetallePedidoRequestDTO();
         item1.setProductoId(p1.getId());
         item1.setCantidad(4);
@@ -102,30 +97,27 @@ class TransaccionRollbackIntegracionTest {
 
         PedidoRequestDTO request = new PedidoRequestDTO();
         request.setUsuarioId(usuario.getId());
-        request.setDireccionEntrega("Av. Principal 789");
+        request.setFechaRecojo(java.time.LocalDate.now().plusDays(1));
+        request.setFranjaHoraria(com.sistema.FloreriaBack.model.enums.FranjaHoraria.TARDE);
+        request.setNombreRecoge("Cliente de prueba");
         request.setDetalles(List.of(item1, item2));
 
         long totalPedidosAntes = pedidoRepository.count();
 
-        // 4. Ejecutar la llamada al servicio esperando la excepción de regla de negocio
         BusinessRuleException excepcion = assertThrows(BusinessRuleException.class, () ->
                 pedidoService.crear(request)
         );
 
         assertTrue(excepcion.getMessage().contains("Stock insuficiente"));
 
-        // 5. VERIFICACIÓN DEL ROLLBACK:
-        // El producto 1 fue procesado y guardado antes en el bucle, pero la transacción debió revertir ese cambio
         Producto p1Recuperado = productoRepository.findById(p1.getId()).orElseThrow();
         assertEquals(10, p1Recuperado.getStock(),
                 "El stock del Producto 1 debe permanecer en 10 porque la transacción hizo ROLLBACK al fallar el Producto 2");
         assertTrue(p1Recuperado.getDisponible());
 
-        // El producto 2 no debe haber cambiado
         Producto p2Recuperado = productoRepository.findById(p2.getId()).orElseThrow();
         assertEquals(2, p2Recuperado.getStock(), "El stock del Producto 2 debe permanecer intacto en 2");
 
-        // No se debe haber creado ningún pedido en la base de datos
         long totalPedidosDespues = pedidoRepository.count();
         assertEquals(totalPedidosAntes, totalPedidosDespues,
                 "No debe haberse persistido ningún pedido en la base de datos");

@@ -7,27 +7,26 @@ export interface AppError {
 }
 
 interface ApiErrorBody {
-  status?: number;
   mensaje?: string;
   errores?: Record<string, string>;
 }
 
 export const SILENT_ERRORS = new HttpContextToken<boolean>(() => false);
 
-export function traducirError(err: HttpErrorResponse, esAuth: boolean): AppError {
-  const cuerpo: ApiErrorBody = typeof err.error === 'object' && err.error !== null ? (err.error as ApiErrorBody) : {};
+export function traducirError(err: unknown, esAuth = false): AppError {
+  if (!(err instanceof HttpErrorResponse)) {
+    return { status: -1, mensaje: 'Ocurrió un error inesperado. Inténtalo otra vez.' };
+  }
+  const cuerpo: ApiErrorBody =
+    typeof err.error === 'object' && err.error !== null ? (err.error as ApiErrorBody) : {};
 
   switch (err.status) {
     case 0:
-      return {
-        status: 0,
-        mensaje: 'No se pudo conectar con el servidor. Verifica que el backend esté en ejecución.',
-      };
+      return { status: 0, mensaje: 'No se pudo conectar con el servidor. Revisa tu conexión.' };
     case 400:
-      if (cuerpo.errores) {
-        return { status: 400, mensaje: 'Revisa los campos marcados.', errores: cuerpo.errores };
-      }
-      return { status: 400, mensaje: cuerpo.mensaje ?? 'La solicitud no es válida.' };
+      return cuerpo.errores
+        ? { status: 400, mensaje: 'Revisa los campos marcados.', errores: cuerpo.errores }
+        : { status: 400, mensaje: cuerpo.mensaje ?? 'La solicitud no es válida.' };
     case 401:
       return {
         status: 401,
@@ -48,12 +47,15 @@ export function traducirError(err: HttpErrorResponse, esAuth: boolean): AppError
     case 409:
       return {
         status: 409,
-        mensaje: 'La operación no se puede completar: el registro está en uso o ya existe.',
+        mensaje: cuerpo.mensaje ?? 'La operación no se puede completar: el registro está en uso o ya existe.',
       };
     default:
-      return {
-        status: err.status,
-        mensaje: 'Ocurrió un error en el servidor. Inténtalo de nuevo más tarde.',
-      };
+      return { status: err.status, mensaje: 'El servidor tuvo un problema. Inténtalo en unos minutos.' };
   }
+}
+
+export function mensajeDeError(err: unknown): string {
+  const error = traducirError(err);
+  const primerCampo = error.errores ? Object.values(error.errores)[0] : undefined;
+  return primerCampo ?? error.mensaje;
 }

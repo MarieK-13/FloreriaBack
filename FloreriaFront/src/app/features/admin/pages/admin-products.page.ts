@@ -1,217 +1,191 @@
-import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
-import { CatalogColor, TamanoProducto } from '../../../shared/models/product.model';
+import { KpiCard } from '../../../shared/components/dashboard/kpi-card';
+import { FilterChips, OpcionFiltro } from '../../../shared/components/panel/filter-chips';
+import { Modal } from '../../../shared/components/panel/modal';
+import { paginar, Pagination } from '../../../shared/components/panel/pagination';
+import { SearchField } from '../../../shared/components/panel/search-field';
+import { UiIcon } from '../../../shared/components/ui-icon/ui-icon';
+import { CatalogColor, CatalogOccasion, TamanoProducto } from '../../../shared/models/product.model';
 import {
-  AdminDataService,
   adminApiErrorMessage,
+  AdminDataService,
   CategoriaAdmin,
   ProductoAdmin,
   ProductoAdminPayload,
 } from '../services/admin-data.service';
 
+type EstadoStock = 'TODOS' | 'DISPONIBLE' | 'BAJO' | 'AGOTADO';
+
+const POR_PAGINA = 8;
+const STOCK_MINIMO_DEFECTO = 5;
+const SOLES = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' });
+const TAMANOS: { valor: TamanoProducto; etiqueta: string }[] = [
+  { valor: 'PEQUENO', etiqueta: 'Pequeño' },
+  { valor: 'MEDIANO', etiqueta: 'Mediano' },
+  { valor: 'GRANDE', etiqueta: 'Grande' },
+];
+
 @Component({
   selector: 'app-admin-products-page',
-  standalone: true,
-  imports: [CurrencyPipe, ReactiveFormsModule],
+  imports: [ReactiveFormsModule, FilterChips, KpiCard, Modal, Pagination, SearchField, UiIcon],
   template: `
-    <section class="admin-section">
-      <header class="page-heading">
+    <section class="fs-page fs-enter">
+      <header class="fs-head">
         <div>
-          <p class="eyebrow">Inventario</p>
           <h1>Productos</h1>
-          <p>Administra el catálogo, los precios y las existencias.</p>
+          <p>Catálogo, precios y existencias de la tienda.</p>
         </div>
-        <span class="item-count">{{ filteredProducts().length }} productos</span>
+        <div class="fs-head__actions">
+          <button type="button" class="fs-btn fs-btn--ghost" (click)="exportar()" [disabled]="filtrados().length === 0">
+            <app-ui-icon name="download" [size]="16" /> Exportar
+          </button>
+          @if (puedeEditar()) {
+            <button type="button" class="fs-btn" (click)="nuevo()">
+              <app-ui-icon name="plus" [size]="16" /> Nuevo producto
+            </button>
+          }
+        </div>
       </header>
 
-      @if (errorMessage()) {
-        <p class="notice notice--error" role="alert">{{ errorMessage() }}</p>
+      @if (mensajeExito()) {
+        <p class="fs-alert fs-alert--success" role="status">{{ mensajeExito() }}</p>
       }
-      @if (successMessage()) {
-        <p class="notice notice--success" role="status">{{ successMessage() }}</p>
+      @if (mensajeError() && !modalAbierto()) {
+        <p class="fs-alert fs-alert--error" role="alert">{{ mensajeError() }}</p>
       }
 
-      @if (canManageCatalog()) {
-        <section class="management-panel" aria-labelledby="product-form-title">
-          <div class="panel-heading">
-            <div>
-              <p class="eyebrow">{{ editingProduct() ? 'Edición' : 'Nuevo registro' }}</p>
-              <h2 id="product-form-title">
-                {{ editingProduct() ? 'Editar producto' : 'Agregar producto' }}
-              </h2>
-            </div>
+      <div class="fs-metrics fs-stagger">
+        <app-kpi-card etiqueta="Productos" [valor]="productos().length" [detalle]="categorias().length + ' categorías'" icono="flower" tonoIcono="success" />
+        <app-kpi-card etiqueta="Disponibles" [valor]="contar('DISPONIBLE')" detalle="Con stock sobre el mínimo" icono="check" tonoIcono="info" />
+        <app-kpi-card
+          etiqueta="Stock bajo"
+          [valor]="contar('BAJO')"
+          [sub]="'/ ' + contar('AGOTADO') + ' agotados'"
+          detalle="Necesitan reposición"
+          icono="alert"
+          tonoIcono="danger"
+          [tono]="contar('AGOTADO') > 0 ? 'danger' : 'normal'"
+        />
+        <app-kpi-card etiqueta="Destacados" [valor]="destacados()" [detalle]="packs() + ' packs en catálogo'" icono="star" tonoIcono="rose" />
+      </div>
+
+      <div class="fs-toolbar">
+        <app-search-field class="fs-toolbar__grow" [(valor)]="busqueda" placeholder="Buscar por nombre, categoría u ocasión…" />
+        <select class="fs-select" [value]="categoria()" (change)="categoria.set($any($event.target).value)" aria-label="Filtrar por categoría">
+          <option value="">Todas las categorías</option>
+          @for (c of categorias(); track c.id) {
+            <option [value]="c.id">{{ c.nombre }}</option>
+          }
+        </select>
+        <select class="fs-select" [value]="tipo()" (change)="tipo.set($any($event.target).value)" aria-label="Filtrar por tipo">
+          <option value="">Productos y packs</option>
+          <option value="PRODUCTO">Solo productos</option>
+          <option value="PACK">Solo packs</option>
+        </select>
+        @if (hayFiltros()) {
+          <button type="button" class="fs-toolbar__clear" (click)="limpiarFiltros()">Limpiar</button>
+        }
+      </div>
+
+      <section class="fs-panel">
+        <header class="fs-panel__head">
+          <app-filter-chips [opciones]="opcionesEstado()" [(seleccion)]="estado" etiqueta="Estado del stock" />
+          <span class="fs-panel__meta">{{ filtrados().length }} de {{ productos().length }} productos</span>
+        </header>
+
+        @if (cargando()) {
+          <div class="fs-state"><span class="fs-spinner"></span>Cargando catálogo…</div>
+        } @else if (filtrados().length === 0) {
+          <div class="fs-state">
+            <strong>No hay productos con esos filtros</strong>
+            @if (hayFiltros()) {
+              <button type="button" class="fs-btn fs-btn--ghost" (click)="limpiarFiltros()">Quitar filtros</button>
+            }
           </div>
-
-          <form [formGroup]="form" (ngSubmit)="saveProduct()" class="product-form">
-            <label>
-              <span>Nombre *</span>
-              <input formControlName="nombre" maxlength="100" />
-              @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
-                <small class="field-error">Ingresa el nombre del producto.</small>
-              }
-            </label>
-            <label>
-              <span>Categoría *</span>
-              <select formControlName="categoriaId">
-                <option value="">Selecciona una categoría</option>
-                @for (category of categories(); track category.id) {
-                  <option [value]="category.id">{{ category.nombre }}</option>
-                }
-              </select>
-              @if (form.controls.categoriaId.touched && form.controls.categoriaId.invalid) {
-                <small class="field-error">Selecciona una categoría.</small>
-              }
-            </label>
-            <label class="field-wide">
-              <span>Descripción</span>
-              <textarea formControlName="descripcion" rows="2" maxlength="500"></textarea>
-            </label>
-            <label>
-              <span>Precio (S/) *</span>
-              <input type="number" formControlName="precio" min="0.01" step="0.01" />
-              @if (form.controls.precio.touched && form.controls.precio.invalid) {
-                <small class="field-error">El precio debe ser mayor que cero.</small>
-              }
-            </label>
-            <label>
-              <span>Stock *</span>
-              <input type="number" formControlName="stock" min="0" step="1" />
-              @if (form.controls.stock.touched && form.controls.stock.invalid) {
-                <small class="field-error">El stock no puede ser negativo.</small>
-              }
-            </label>
-            <label>
-              <span>Tipo *</span>
-              <select formControlName="tipo">
-                <option value="PRODUCTO">Producto</option>
-                <option value="PACK">Pack</option>
-              </select>
-            </label>
-            <label>
-              <span>Precio referencia (S/)</span>
-              <input type="number" formControlName="precioReferencia" min="0" step="0.01" />
-            </label>
-            <label>
-              <span>Descuento (%)</span>
-              <input type="number" formControlName="descuentoPorcentaje" min="0" max="100" step="1" />
-            </label>
-            <label>
-              <span>Color</span>
-              <select formControlName="color">
-                <option value="">Sin color</option>
-                @for (c of colors(); track c.id) {
-                  <option [value]="c.nombre">{{ c.nombre }}</option>
-                }
-              </select>
-            </label>
-            <label>
-              <span>Tamaño</span>
-              <select formControlName="tamano">
-                <option value="">Sin especificar</option>
-                <option value="PEQUENO">Pequeño</option>
-                <option value="MEDIANO">Mediano</option>
-                <option value="GRANDE">Grande</option>
-              </select>
-            </label>
-            <label>
-              <span>Destacado en portada</span>
-              <input type="checkbox" formControlName="destacado" />
-            </label>
-            <label class="field-wide">
-              <span>Ocasiones (separadas por coma)</span>
-              <input formControlName="ocasiones" placeholder="Cumpleaños, Aniversario" />
-            </label>
-            <label class="field-wide">
-              <span>URL de imagen</span>
-              <input type="url" formControlName="imagenUrl" placeholder="https://..." />
-            </label>
-            <div class="form-actions field-wide">
-              <button type="submit" class="primary-button" [disabled]="isSaving()">
-                {{
-                  isSaving()
-                    ? 'Guardando...'
-                    : editingProduct()
-                      ? 'Guardar cambios'
-                      : 'Agregar producto'
-                }}
-              </button>
-              @if (editingProduct()) {
-                <button type="button" class="secondary-button" (click)="cancelEdit()">
-                  Cancelar
-                </button>
-              }
-            </div>
-          </form>
-        </section>
-      } @else {
-        <p class="permission-note">
-          Puedes consultar el inventario. Solo el administrador puede modificar productos.
-        </p>
-      }
-
-      <section class="management-panel" aria-labelledby="products-list-title">
-        <div class="list-heading">
-          <h2 id="products-list-title">Catálogo</h2>
-          <label class="search-field">
-            <span class="visually-hidden">Buscar producto</span>
-            <input
-              type="search"
-              [value]="searchTerm()"
-              (input)="updateSearch($event)"
-              placeholder="Buscar producto..."
-            />
-          </label>
-        </div>
-
-        @if (isLoading()) {
-          <p class="list-status" role="status">Cargando productos...</p>
-        } @else if (filteredProducts().length === 0) {
-          <p class="list-status">No se encontraron productos.</p>
         } @else {
-          <div class="table-wrap">
-            <table>
+          <div class="tabla">
+            <table class="fs-table">
               <thead>
                 <tr>
-                  <th scope="col">Producto</th>
-                  <th scope="col">Categoría</th>
-                  <th scope="col">Precio</th>
-                  <th scope="col">Stock</th>
-                  <th scope="col">Disponibilidad</th>
-                  @if (canManageCatalog()) {
-                    <th scope="col">Acciones</th>
+                  <th>Producto</th>
+                  <th>Categoría</th>
+                  <th>Precio</th>
+                  <th>Stock</th>
+                  <th>Estado</th>
+                  <th><span class="sr-only">Destacado</span></th>
+                  @if (puedeEditar()) {
+                    <th class="fs-num">Acciones</th>
                   }
                 </tr>
               </thead>
               <tbody>
-                @for (product of filteredProducts(); track product.id) {
+                @for (p of pagina(); track p.id) {
                   <tr>
                     <td>
-                      <strong>{{ product.nombre }}</strong>
-                      <small>{{ product.color || 'Sin color indicado' }}</small>
+                      <div class="fs-cell-product">
+                        <span class="fs-thumb">
+                          @if (p.imagenUrl) {
+                            <img [src]="p.imagenUrl" alt="" loading="lazy" />
+                          } @else {
+                            <app-ui-icon name="flower" [size]="18" />
+                          }
+                        </span>
+                        <span>
+                          <strong>{{ p.nombre }}</strong>
+                          <small>
+                            @if (p.color) {
+                              <i class="fs-color-dot" [style.background]="hexDe(p.color)"></i>{{ p.color }} ·
+                            }
+                            {{ p.tipo === 'PACK' ? 'Pack' : tamanoDe(p.tamano) }}
+                          </small>
+                        </span>
+                      </div>
                     </td>
-                    <td>{{ product.categoriaNombre }}</td>
-                    <td>{{ product.precio | currency: 'PEN' : 'symbol' : '1.2-2' : 'es-PE' }}</td>
-                    <td>{{ product.stock }}</td>
+                    <td>{{ p.categoriaNombre }}</td>
                     <td>
-                      <span class="availability" [class.availability--off]="!product.disponible">
-                        {{ product.disponible ? 'Disponible' : 'Agotado' }}
+                      <span class="fs-price">
+                        {{ soles(p.precio) }}
+                        @if (p.precioReferencia && p.precioReferencia > p.precio) {
+                          <del>{{ soles(p.precioReferencia) }}</del>
+                        }
                       </span>
                     </td>
-                    @if (canManageCatalog()) {
-                      <td class="row-actions">
-                        <button type="button" class="text-button" (click)="editProduct(product)">
-                          Editar
-                        </button>
-                        <button
-                          type="button"
-                          class="text-button text-button--danger"
-                          (click)="deleteProduct(product)"
-                        >
-                          Eliminar
-                        </button>
+                    <td>
+                      <span class="fs-stockbar">
+                        <span>{{ p.stock }} <small class="minimo">/ mín. {{ minimoDe(p) }}</small></span>
+                        <i><b [style.width.%]="porcentajeStock(p)" [class]="'fs-tone--' + tonoStock(p)"></b></i>
+                      </span>
+                    </td>
+                    <td>
+                      <span [class]="'fs-badge fs-badge--' + tonoStock(p)">{{ etiquetaStock(p) }}</span>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        class="fs-icon-btn"
+                        [class.fs-icon-btn--active]="p.destacado"
+                        [disabled]="!puedeEditar()"
+                        (click)="alternarDestacado(p)"
+                        [attr.aria-label]="p.destacado ? 'Quitar de destacados' : 'Destacar en portada'"
+                        [attr.aria-pressed]="!!p.destacado"
+                      >
+                        <app-ui-icon name="star" [size]="16" />
+                      </button>
+                    </td>
+                    @if (puedeEditar()) {
+                      <td>
+                        <div class="fs-row-actions">
+                          <button type="button" class="fs-icon-btn" (click)="editar(p)" [attr.aria-label]="'Editar ' + p.nombre">
+                            <app-ui-icon name="edit" [size]="16" />
+                          </button>
+                          <button type="button" class="fs-icon-btn fs-icon-btn--danger" (click)="eliminar(p)" [attr.aria-label]="'Eliminar ' + p.nombre">
+                            <app-ui-icon name="trash" [size]="16" />
+                          </button>
+                        </div>
                       </td>
                     }
                   </tr>
@@ -219,9 +193,166 @@ import {
               </tbody>
             </table>
           </div>
+          <app-pagination [total]="filtrados().length" [porPagina]="porPagina" [(pagina)]="paginaActual" unidad="productos" />
         }
       </section>
     </section>
+
+    <app-modal
+      [abierto]="modalAbierto()"
+      [titulo]="editando() ? 'Editar producto' : 'Nuevo producto'"
+      [subtitulo]="editando() ? editando()!.nombre : 'Completa los datos y guarda para publicarlo.'"
+      etiqueta="Catálogo"
+      ancho="grande"
+      (cerrar)="cerrarModal()"
+    >
+      <form id="form-producto" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+        @if (mensajeError()) {
+          <p class="fs-alert fs-alert--error" role="alert">{{ mensajeError() }}</p>
+        }
+
+        <fieldset class="fs-form-section">
+          <legend>Datos básicos</legend>
+          <div class="fs-form-grid">
+            <label class="fs-field">
+              <span>Nombre *</span>
+              <input formControlName="nombre" name="nombre" maxlength="100" placeholder="Ej. Ramo de rosas rojas" />
+              @if (invalido('nombre')) {
+                <small class="fs-field-error">Escribe el nombre del producto.</small>
+              }
+            </label>
+            <label class="fs-field">
+              <span>Categoría *</span>
+              <select formControlName="categoriaId" name="categoriaId">
+                <option value="">Selecciona una categoría</option>
+                @for (c of categorias(); track c.id) {
+                  <option [value]="c.id">{{ c.nombre }}</option>
+                }
+              </select>
+              @if (invalido('categoriaId')) {
+                <small class="fs-field-error">Elige una categoría.</small>
+              }
+            </label>
+            <label class="fs-field fs-span-all">
+              <span>Descripción</span>
+              <textarea formControlName="descripcion" name="descripcion" rows="3" maxlength="2000" placeholder="Qué incluye, flores, cuidados…"></textarea>
+            </label>
+            <div class="fs-field fs-span-all">
+              <span>Tipo</span>
+              <div class="fs-check-chips" role="radiogroup" aria-label="Tipo de producto">
+                <label><input type="radio" formControlName="tipo" value="PRODUCTO" /> Producto</label>
+                <label><input type="radio" formControlName="tipo" value="PACK" /> Pack / combo</label>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="fs-form-section">
+          <legend>Precio y stock</legend>
+          <div class="fs-form-grid fs-form-grid--3">
+            <label class="fs-field">
+              <span>Precio (S/) *</span>
+              <input type="number" formControlName="precio" name="precio" min="0.01" step="0.10" />
+              @if (invalido('precio')) {
+                <small class="fs-field-error">El precio debe ser mayor a 0.</small>
+              }
+            </label>
+            <label class="fs-field">
+              <span>Stock *</span>
+              <input type="number" formControlName="stock" name="stock" min="0" step="1" />
+              @if (invalido('stock')) {
+                <small class="fs-field-error">No puede ser negativo.</small>
+              }
+            </label>
+            <label class="fs-field">
+              <span>Stock mínimo</span>
+              <input type="number" formControlName="stockMinimo" name="stockMinimo" min="0" step="1" />
+              <small>Avisa cuando quede esta cantidad.</small>
+            </label>
+            @if (form.controls.tipo.value === 'PACK') {
+              <label class="fs-field">
+                <span>Valor por separado (S/)</span>
+                <input type="number" formControlName="precioReferencia" name="precioReferencia" min="0" step="0.10" />
+                @if (ahorro() > 0) {
+                  <small>El cliente ahorra {{ ahorro() }}%.</small>
+                }
+              </label>
+            }
+            <label class="fs-field">
+              <span>Descuento (%)</span>
+              <input type="number" formControlName="descuentoPorcentaje" name="descuentoPorcentaje" min="0" max="100" />
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="fs-form-section">
+          <legend>Características</legend>
+          <div class="fs-form-grid">
+            <label class="fs-field">
+              <span>Color</span>
+              <select formControlName="color" name="color">
+                <option value="">Sin color</option>
+                @for (c of colores(); track c.id) {
+                  <option [value]="c.nombre">{{ c.nombre }}</option>
+                }
+              </select>
+            </label>
+            <label class="fs-field">
+              <span>Tamaño</span>
+              <select formControlName="tamano" name="tamano">
+                <option value="">Sin especificar</option>
+                @for (t of tamanos; track t.valor) {
+                  <option [value]="t.valor">{{ t.etiqueta }}</option>
+                }
+              </select>
+            </label>
+            <div class="fs-field fs-span-all">
+              <span>Ocasiones</span>
+              <div class="fs-check-chips">
+                @for (o of ocasiones(); track o.id) {
+                  <label>
+                    <input type="checkbox" [checked]="ocasionMarcada(o.nombre)" (change)="alternarOcasion(o.nombre)" />
+                    {{ o.nombre }}
+                  </label>
+                } @empty {
+                  <small>No hay ocasiones registradas.</small>
+                }
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="fs-form-section">
+          <legend>Imagen y publicación</legend>
+          <div class="imagen">
+            <span class="fs-thumb fs-thumb--grande">
+              @if (form.controls.imagenUrl.value) {
+                <img [src]="form.controls.imagenUrl.value" alt="Vista previa" />
+              } @else {
+                <app-ui-icon name="flower" [size]="26" />
+              }
+            </span>
+            <div class="imagen__campos">
+              <label class="fs-field">
+                <span>URL de la imagen</span>
+                <input formControlName="imagenUrl" name="imagenUrl" placeholder="https://…" />
+              </label>
+              <label class="fs-switch">
+                <input type="checkbox" formControlName="destacado" name="destacado" />
+                Destacar en la portada de la tienda
+              </label>
+            </div>
+          </div>
+        </fieldset>
+      </form>
+
+      <ng-container modal-pie>
+        <button type="button" class="fs-btn fs-btn--ghost" (click)="cerrarModal()">Cancelar</button>
+        <button type="submit" form="form-producto" class="fs-btn" [disabled]="guardando()">
+          {{ guardando() ? 'Guardando…' : editando() ? 'Guardar cambios' : 'Crear producto' }}
+        </button>
+      </ng-container>
+    </app-modal>
   `,
   styleUrl: './admin-products.page.scss',
 })
@@ -229,198 +360,345 @@ export class AdminProductsPage {
   private readonly api = inject(AdminDataService);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(NonNullableFormBuilder);
-  private readonly products = signal<ProductoAdmin[]>([]);
+  private readonly ruta = inject(ActivatedRoute, { optional: true });
 
-  protected readonly categories = signal<CategoriaAdmin[]>([]);
-  protected readonly colors = signal<CatalogColor[]>([]);
-  protected readonly editingProduct = signal<ProductoAdmin | null>(null);
-  protected readonly isLoading = signal(true);
-  protected readonly isSaving = signal(false);
-  protected readonly errorMessage = signal('');
-  protected readonly successMessage = signal('');
-  protected readonly searchTerm = signal('');
-  protected readonly canManageCatalog = computed(() => this.auth.hasRole('ADMINISTRADOR'));
-  protected readonly filteredProducts = computed(() => {
-    const query = this.searchTerm().trim().toLocaleLowerCase();
-    return this.products().filter((product) => product.nombre.toLocaleLowerCase().includes(query));
+  protected readonly porPagina = POR_PAGINA;
+  protected readonly tamanos = TAMANOS;
+  protected readonly productos = signal<ProductoAdmin[]>([]);
+  protected readonly categorias = signal<CategoriaAdmin[]>([]);
+  protected readonly colores = signal<CatalogColor[]>([]);
+  protected readonly ocasiones = signal<CatalogOccasion[]>([]);
+  protected readonly cargando = signal(true);
+  protected readonly guardando = signal(false);
+  protected readonly modalAbierto = signal(false);
+  protected readonly editando = signal<ProductoAdmin | null>(null);
+  protected readonly ocasionesElegidas = signal<string[]>([]);
+  protected readonly mensajeExito = signal('');
+  protected readonly mensajeError = signal('');
+
+  protected readonly busqueda = signal('');
+  protected readonly categoria = signal('');
+  protected readonly tipo = signal('');
+  protected readonly estado = signal<EstadoStock>('TODOS');
+  protected readonly paginaActual = signal(1);
+
+  protected readonly puedeEditar = computed(() => this.auth.hasRole('ADMINISTRADOR'));
+  protected readonly destacados = computed(() => this.productos().filter((p) => p.destacado).length);
+  protected readonly packs = computed(() => this.productos().filter((p) => p.tipo === 'PACK').length);
+  protected readonly hayFiltros = computed(
+    () => !!this.busqueda().trim() || !!this.categoria() || !!this.tipo() || this.estado() !== 'TODOS',
+  );
+
+  private readonly baseFiltrada = computed(() => {
+    const texto = this.busqueda().trim().toLocaleLowerCase();
+    return this.productos().filter(
+      (p) =>
+        (!this.categoria() || this.categoriaIdDe(p) === this.categoria()) &&
+        (!this.tipo() || (p.tipo ?? 'PRODUCTO') === this.tipo()) &&
+        (!texto || [p.nombre, p.categoriaNombre, p.color, ...(p.ocasiones ?? [])].join(' ').toLocaleLowerCase().includes(texto)),
+    );
+  });
+
+  protected readonly filtrados = computed(() =>
+    this.baseFiltrada().filter((p) => this.estado() === 'TODOS' || this.estadoDe(p) === this.estado()),
+  );
+  protected readonly pagina = computed(() => paginar(this.filtrados(), this.paginaActual(), POR_PAGINA));
+
+  protected readonly opcionesEstado = computed<OpcionFiltro[]>(() => {
+    const base = this.baseFiltrada();
+    const cuenta = (e: EstadoStock) => base.filter((p) => this.estadoDe(p) === e).length;
+    return [
+      { valor: 'TODOS', etiqueta: 'Todos', cantidad: base.length },
+      { valor: 'DISPONIBLE', etiqueta: 'Disponibles', cantidad: cuenta('DISPONIBLE'), tono: 'success' },
+      { valor: 'BAJO', etiqueta: 'Stock bajo', cantidad: cuenta('BAJO'), tono: 'warning' },
+      { valor: 'AGOTADO', etiqueta: 'Agotados', cantidad: cuenta('AGOTADO'), tono: 'danger' },
+    ];
   });
 
   protected readonly form = this.fb.group({
     nombre: ['', [Validators.required, Validators.maxLength(100)]],
     categoriaId: ['', Validators.required],
     descripcion: [''],
+    tipo: ['PRODUCTO' as 'PRODUCTO' | 'PACK'],
     precio: [1, [Validators.required, Validators.min(0.01)]],
     precioReferencia: [null as number | null],
     descuentoPorcentaje: [null as number | null, [Validators.min(0), Validators.max(100)]],
-    tipo: ['PRODUCTO' as 'PRODUCTO' | 'PACK'],
-    destacado: [false],
     stock: [0, [Validators.required, Validators.min(0)]],
+    stockMinimo: [STOCK_MINIMO_DEFECTO, [Validators.min(0)]],
     color: [''],
     tamano: [''],
-    ocasiones: [''],
     imagenUrl: [''],
+    destacado: [false],
+  });
+
+  private readonly precioForm = signal({ precio: 1, referencia: null as number | null });
+  protected readonly ahorro = computed(() => {
+    const { precio, referencia } = this.precioForm();
+    return referencia && referencia > precio ? Math.round(((referencia - precio) / referencia) * 100) : 0;
   });
 
   constructor() {
-    this.loadCatalog();
-  }
-
-  protected updateSearch(event: Event): void {
-    this.searchTerm.set((event.target as HTMLInputElement).value);
-  }
-
-  protected editProduct(product: ProductoAdmin): void {
-    this.editingProduct.set(product);
-    this.successMessage.set('');
-    this.errorMessage.set('');
-    this.form.setValue({
-      nombre: product.nombre,
-      categoriaId:
-        product.categoriaId ??
-        this.categories().find((category) => category.nombre === product.categoriaNombre)?.id ??
-        '',
-      descripcion: product.descripcion ?? '',
-      precio: product.precio,
-      precioReferencia: product.precioReferencia ?? null,
-      descuentoPorcentaje: product.descuentoPorcentaje ?? null,
-      tipo: product.tipo ?? 'PRODUCTO',
-      destacado: Boolean(product.destacado),
-      stock: product.stock,
-      color: product.color ?? '',
-      tamano: product.tamano ? String(product.tamano).toUpperCase() : '',
-      ocasiones: (product.ocasiones ?? []).join(', '),
-      imagenUrl: product.imagenUrl ?? '',
+    const params = this.ruta?.snapshot.queryParamMap;
+    this.categoria.set(params?.get('categoria') ?? '');
+    const tipo = params?.get('tipo');
+    this.tipo.set(tipo === 'PACK' || tipo === 'PRODUCTO' ? tipo : '');
+    this.cargar();
+    this.form.valueChanges.subscribe((v) =>
+      this.precioForm.set({ precio: v.precio ?? 0, referencia: v.precioReferencia ?? null }),
+    );
+    effect(() => {
+      this.busqueda();
+      this.categoria();
+      this.tipo();
+      this.estado();
+      this.paginaActual.set(1);
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  protected cancelEdit(): void {
-    this.editingProduct.set(null);
-    this.form.reset(this.emptyForm());
-    this.errorMessage.set('');
+  protected contar(estado: Exclude<EstadoStock, 'TODOS'>): number {
+    return this.productos().filter((p) => this.estadoDe(p) === estado).length;
   }
 
-  protected saveProduct(): void {
+  protected limpiarFiltros(): void {
+    this.busqueda.set('');
+    this.categoria.set('');
+    this.tipo.set('');
+    this.estado.set('TODOS');
+  }
+
+  protected nuevo(): void {
+    this.editando.set(null);
+    this.form.reset();
+    this.ocasionesElegidas.set([]);
+    this.abrirModal();
+  }
+
+  protected editar(p: ProductoAdmin): void {
+    this.editando.set(p);
+    this.form.setValue({
+      nombre: p.nombre,
+      categoriaId: this.categoriaIdDe(p),
+      descripcion: p.descripcion ?? '',
+      tipo: p.tipo ?? 'PRODUCTO',
+      precio: p.precio,
+      precioReferencia: p.precioReferencia ?? null,
+      descuentoPorcentaje: p.descuentoPorcentaje ?? null,
+      stock: p.stock,
+      stockMinimo: this.minimoDe(p),
+      color: p.color ?? '',
+      tamano: p.tamano ? String(p.tamano).toUpperCase() : '',
+      imagenUrl: p.imagenUrl ?? '',
+      destacado: Boolean(p.destacado),
+    });
+    this.ocasionesElegidas.set([...(p.ocasiones ?? [])]);
+    this.abrirModal();
+  }
+
+  protected cerrarModal(): void {
+    this.modalAbierto.set(false);
+    this.mensajeError.set('');
+  }
+
+  protected invalido(campo: 'nombre' | 'categoriaId' | 'precio' | 'stock'): boolean {
+    const control = this.form.controls[campo];
+    return control.invalid && (control.touched || control.dirty);
+  }
+
+  protected ocasionMarcada(nombre: string): boolean {
+    return this.ocasionesElegidas().includes(nombre);
+  }
+
+  protected alternarOcasion(nombre: string): void {
+    this.ocasionesElegidas.update((lista) =>
+      lista.includes(nombre) ? lista.filter((o) => o !== nombre) : [...lista, nombre],
+    );
+  }
+
+  protected guardar(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
+    const actual = this.editando();
+    this.enviar(actual, this.payloadDesdeFormulario(actual), actual ? 'Producto actualizado.' : 'Producto agregado.');
+  }
 
-    const value = this.form.getRawValue();
-    const current = this.editingProduct();
-    const tamano = ['PEQUENO', 'MEDIANO', 'GRANDE'].includes(value.tamano)
-      ? (value.tamano as TamanoProducto)
-      : null;
+  protected alternarDestacado(p: ProductoAdmin): void {
+    const payload = { ...this.payloadDesdeProducto(p), destacado: !p.destacado };
+    this.api.saveProduct(p.id, payload).subscribe({
+      next: (guardado) => this.productos.update((lista) => lista.map((x) => (x.id === p.id ? { ...x, ...guardado } : x))),
+      error: (error: unknown) => this.mensajeError.set(adminApiErrorMessage(error, 'No se pudo actualizar el producto.')),
+    });
+  }
 
-    const payload: ProductoAdminPayload = {
-      nombre: value.nombre,
-      categoriaId: value.categoriaId,
-      descripcion: value.descripcion.trim(),
-      precio: value.precio,
-      precioReferencia: value.precioReferencia && value.precioReferencia > 0 ? value.precioReferencia : null,
-      descuentoPorcentaje:
-        value.descuentoPorcentaje !== null && value.descuentoPorcentaje >= 0
-          ? value.descuentoPorcentaje
-          : null,
-      tipo: value.tipo,
-      destacado: value.destacado,
-      stock: value.stock,
-      color: value.color.trim() || null,
-      tamano,
-      imagenUrl: value.imagenUrl.trim(),
-      ocasiones: value.ocasiones
-        .split(',')
-        .map((occasion) => occasion.trim())
-        .filter(Boolean),
-      imagenesGaleria: current?.imagenesGaleria ?? [],
-      componentes: current?.componentes ?? [],
-      fechaValidez: current?.fechaValidez ?? null,
-    };
-
-    this.isSaving.set(true);
-    this.errorMessage.set('');
-    this.successMessage.set('');
-    this.api.saveProduct(current?.id ?? null, payload).subscribe({
+  protected eliminar(p: ProductoAdmin): void {
+    if (!window.confirm(`¿Eliminar "${p.nombre}" del catálogo? Esta acción no se puede deshacer.`)) return;
+    this.limpiarMensajes();
+    this.api.deleteProduct(p.id).subscribe({
       next: () => {
-        this.isSaving.set(false);
-        this.successMessage.set(current ? 'Producto actualizado.' : 'Producto agregado.');
-        this.editingProduct.set(null);
-        this.form.reset(this.emptyForm());
-        this.loadCatalog();
+        this.mensajeExito.set('Producto eliminado.');
+        this.cargar();
       },
-      error: (error: unknown) => {
-        this.isSaving.set(false);
-        this.errorMessage.set(
-          adminApiErrorMessage(
-            error,
-            'No se pudo guardar el producto. Revisa los datos e inténtalo otra vez.',
-          ),
-        );
-      },
+      error: (error: unknown) =>
+        this.mensajeError.set(adminApiErrorMessage(error, 'No se pudo eliminar el producto. Inténtalo otra vez.')),
     });
   }
 
-  protected deleteProduct(product: ProductoAdmin): void {
-    if (!window.confirm(`¿Eliminar "${product.nombre}" del catálogo?`)) {
-      return;
-    }
-
-    this.errorMessage.set('');
-    this.successMessage.set('');
-    this.api.deleteProduct(product.id).subscribe({
-      next: () => {
-        this.successMessage.set('Producto eliminado.');
-        if (this.editingProduct()?.id === product.id) {
-          this.cancelEdit();
-        }
-        this.loadCatalog();
-      },
-      error: (error: unknown) => {
-        this.errorMessage.set(
-          adminApiErrorMessage(error, 'No se pudo eliminar el producto. Inténtalo otra vez.'),
-        );
-      },
-    });
+  protected exportar(): void {
+    const filas = [
+      ['Producto', 'Categoría', 'Tipo', 'Precio', 'Stock', 'Stock mínimo', 'Estado', 'Color', 'Destacado'],
+      ...this.filtrados().map((p) => [
+        p.nombre,
+        p.categoriaNombre,
+        p.tipo ?? 'PRODUCTO',
+        p.precio.toFixed(2),
+        String(p.stock),
+        String(this.minimoDe(p)),
+        this.etiquetaStock(p),
+        p.color ?? '',
+        p.destacado ? 'Sí' : 'No',
+      ]),
+    ];
+    const csv = filas.map((fila) => fila.map((c) => `"${c.replaceAll('"', '""')}"`).join(';')).join('\r\n');
+    const enlace = document.createElement('a');
+    enlace.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+    enlace.download = 'productos-floriasmart.csv';
+    enlace.click();
+    URL.revokeObjectURL(enlace.href);
   }
 
-  private loadCatalog(): void {
-    this.isLoading.set(true);
-    this.errorMessage.set('');
-    forkJoin({
-      products: this.api.listProducts(),
-      categories: this.api.listCategories(),
-      colors: this.api.listColors(),
-    }).subscribe({
-      next: ({ products, categories, colors }) => {
-        this.products.set(products);
-        this.categories.set(categories);
-        this.colors.set(colors);
-        this.isLoading.set(false);
-      },
-      error: (error: unknown) => {
-        this.errorMessage.set(
-          adminApiErrorMessage(error, 'No se pudo cargar el catálogo de productos.'),
-        );
-        this.isLoading.set(false);
-      },
-    });
+  protected soles(valor: number): string {
+    return SOLES.format(valor);
   }
 
-  private emptyForm() {
+  protected hexDe(color: string): string {
+    return this.colores().find((c) => c.nombre === color)?.hex ?? '#d9d3cc';
+  }
+
+  protected tamanoDe(tamano: string | null): string {
+    return TAMANOS.find((t) => t.valor === String(tamano).toUpperCase())?.etiqueta ?? 'Sin tamaño';
+  }
+
+  protected minimoDe(p: ProductoAdmin): number {
+    return p.stockMinimo ?? STOCK_MINIMO_DEFECTO;
+  }
+
+  protected porcentajeStock(p: ProductoAdmin): number {
+    return Math.min(100, (p.stock / Math.max(1, this.minimoDe(p) * 3)) * 100);
+  }
+
+  protected tonoStock(p: ProductoAdmin): 'success' | 'warning' | 'danger' {
+    const estado = this.estadoDe(p);
+    return estado === 'AGOTADO' ? 'danger' : estado === 'BAJO' ? 'warning' : 'success';
+  }
+
+  protected etiquetaStock(p: ProductoAdmin): string {
+    const estado = this.estadoDe(p);
+    return estado === 'AGOTADO' ? 'Agotado' : estado === 'BAJO' ? 'Stock bajo' : 'Disponible';
+  }
+
+  private estadoDe(p: ProductoAdmin): Exclude<EstadoStock, 'TODOS'> {
+    if (p.stock <= 0) return 'AGOTADO';
+    return p.stock <= this.minimoDe(p) ? 'BAJO' : 'DISPONIBLE';
+  }
+
+  private categoriaIdDe(p: ProductoAdmin): string {
+    return p.categoriaId ?? this.categorias().find((c) => c.nombre === p.categoriaNombre)?.id ?? '';
+  }
+
+  private abrirModal(): void {
+    this.limpiarMensajes();
+    this.modalAbierto.set(true);
+  }
+
+  private limpiarMensajes(): void {
+    this.mensajeExito.set('');
+    this.mensajeError.set('');
+  }
+
+  private payloadDesdeFormulario(actual: ProductoAdmin | null): ProductoAdminPayload {
+    const v = this.form.getRawValue();
+    const tamano = TAMANOS.some((t) => t.valor === v.tamano) ? (v.tamano as TamanoProducto) : null;
     return {
-      nombre: '',
-      categoriaId: '',
-      descripcion: '',
-      precio: 1,
-      precioReferencia: null,
-      descuentoPorcentaje: null,
-      tipo: 'PRODUCTO' as 'PRODUCTO' | 'PACK',
-      destacado: false,
-      stock: 0,
-      color: '',
-      tamano: '',
-      ocasiones: '',
-      imagenUrl: '',
+      nombre: v.nombre.trim(),
+      categoriaId: v.categoriaId,
+      descripcion: v.descripcion.trim(),
+      tipo: v.tipo,
+      precio: v.precio,
+      precioReferencia: v.tipo === 'PACK' && v.precioReferencia && v.precioReferencia > 0 ? v.precioReferencia : null,
+      descuentoPorcentaje: v.descuentoPorcentaje !== null && v.descuentoPorcentaje >= 0 ? v.descuentoPorcentaje : null,
+      stock: v.stock,
+      stockMinimo: v.stockMinimo ?? STOCK_MINIMO_DEFECTO,
+      color: v.color || null,
+      tamano,
+      imagenUrl: v.imagenUrl.trim(),
+      destacado: v.destacado,
+      ocasiones: this.ocasionesElegidas(),
+      imagenesGaleria: actual?.imagenesGaleria ?? [],
+      componentes: actual?.componentes ?? [],
+      fechaValidez: actual?.fechaValidez ?? null,
     };
+  }
+
+  private payloadDesdeProducto(p: ProductoAdmin): ProductoAdminPayload {
+    const tamano = TAMANOS.find((t) => t.valor === String(p.tamano).toUpperCase())?.valor ?? null;
+    return {
+      nombre: p.nombre,
+      categoriaId: this.categoriaIdDe(p),
+      descripcion: p.descripcion ?? '',
+      tipo: p.tipo ?? 'PRODUCTO',
+      precio: p.precio,
+      precioReferencia: p.precioReferencia ?? null,
+      descuentoPorcentaje: p.descuentoPorcentaje ?? null,
+      stock: p.stock,
+      stockMinimo: this.minimoDe(p),
+      color: p.color,
+      tamano,
+      imagenUrl: p.imagenUrl ?? '',
+      destacado: Boolean(p.destacado),
+      ocasiones: p.ocasiones ?? [],
+      imagenesGaleria: p.imagenesGaleria ?? [],
+      componentes: p.componentes ?? [],
+      fechaValidez: p.fechaValidez,
+    };
+  }
+
+  private enviar(actual: ProductoAdmin | null, payload: ProductoAdminPayload, exito: string): void {
+    this.guardando.set(true);
+    this.mensajeError.set('');
+    this.api.saveProduct(actual?.id ?? null, payload).subscribe({
+      next: () => {
+        this.guardando.set(false);
+        this.modalAbierto.set(false);
+        this.mensajeExito.set(exito);
+        this.cargar();
+      },
+      error: (error: unknown) => {
+        this.guardando.set(false);
+        this.mensajeError.set(adminApiErrorMessage(error, 'No se pudo guardar el producto. Revisa los datos e inténtalo otra vez.'));
+      },
+    });
+  }
+
+  private cargar(): void {
+    this.cargando.set(true);
+    forkJoin({
+      productos: this.api.listProducts(),
+      categorias: this.api.listCategories(),
+      colores: this.api.listColors(),
+      ocasiones: this.api.listOccasions(),
+    }).subscribe({
+      next: ({ productos, categorias, colores, ocasiones }) => {
+        this.productos.set(productos);
+        this.categorias.set(categorias);
+        this.colores.set(colores);
+        this.ocasiones.set(ocasiones);
+        this.cargando.set(false);
+      },
+      error: (error: unknown) => {
+        this.mensajeError.set(adminApiErrorMessage(error, 'No se pudo cargar el catálogo de productos.'));
+        this.cargando.set(false);
+      },
+    });
   }
 }

@@ -5,10 +5,11 @@ import { AuthService } from '../../../core/services/auth.service';
 import { BRAND_CONFIG } from '../../../core/config/brand.config';
 import { FavoritosService } from '../../../features/favoritos/services/favoritos.service';
 import { CarritoService } from '../../../features/carrito/services/carrito.service';
+import { NotificationBell } from '../notification-bell/notification-bell';
 
 @Component({
   selector: 'app-site-header',
-  imports: [CurrencyPipe, RouterLink, RouterLinkActive],
+  imports: [CurrencyPipe, RouterLink, RouterLinkActive, NotificationBell],
   template: `
     <div class="announcement">
       <div class="announcement-inner">
@@ -62,63 +63,69 @@ import { CarritoService } from '../../../features/carrito/services/carrito.servi
                 <rect x="14" y="14" width="7" height="7" rx="1"></rect>
                 <rect x="3" y="14" width="7" height="7" rx="1"></rect>
               </svg>
-              Panel Admin
+              {{ auth.hasRole('ADMINISTRADOR') ? 'Panel admin' : 'Panel operario' }}
             </a>
           }
 
-          <a class="date-link" routerLink="/mis-fechas" routerLinkActive="is-active">
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6"></line>
-              <line x1="8" y1="2" x2="8" y2="6"></line>
-              <line x1="3" y1="10" x2="21" y2="10"></line>
-            </svg>
-            Mis fechas
-          </a>
+          @if (!esStaff()) {
+            <a class="date-link" routerLink="/mis-fechas" routerLinkActive="is-active">
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              Mis fechas
+            </a>
 
-          <a
-            class="icon-link"
-            routerLink="/favoritos"
-            routerLinkActive="is-active"
-            aria-label="Mis favoritos"
-          >
-            <svg
-              aria-hidden="true"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+            <a
+              class="icon-link"
+              routerLink="/favoritos"
+              routerLinkActive="is-active"
+              aria-label="Mis favoritos"
             >
-              <path
-                d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
-              />
-            </svg>
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
+                />
+              </svg>
 
-            @if (favoritosService.totalFavoritos() > 0) {
-              <span class="fav-badge">{{ favoritosService.totalFavoritos() }}</span>
-            }
-          </a>
+              @if (favoritosService.totalFavoritos() > 0) {
+                <span class="fav-badge">{{ favoritosService.totalFavoritos() }}</span>
+              }
+            </a>
+          }
+
+          @if (auth.isLoggedIn()) {
+            <app-notification-bell />
+          }
 
           @if (auth.user(); as user) {
             <a
               class="account-link account-name"
-              routerLink="/mi-cuenta"
+              [routerLink]="user.role === 'CLIENTE' ? '/mi-panel' : '/mi-cuenta'"
               routerLinkActive="active"
-              [attr.title]="'Mi cuenta · ' + user.email"
+              [attr.title]="(user.role === 'CLIENTE' ? 'Mi panel · ' : 'Mi cuenta · ') + user.email"
             >
               <svg
                 aria-hidden="true"
@@ -156,35 +163,37 @@ import { CarritoService } from '../../../features/carrito/services/carrito.servi
             </a>
           }
 
-          <a
-            class="cart-link"
-            routerLink="/carrito"
-            [attr.aria-label]="'Carrito: ' + carritoService.totalUnidades() + ' productos'"
-          >
-            <svg
-              aria-hidden="true"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+          @if (!esStaff()) {
+            <a
+              class="cart-link"
+              routerLink="/carrito"
+              [attr.aria-label]="'Carrito: ' + carritoService.totalUnidades() + ' productos'"
             >
-              <path
-                d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18"
-              />
-              <path
-                d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25"
-              />
-              <circle cx="18" cy="20" r="2" />
-              <circle cx="8" cy="20" r="2" />
-            </svg>
-            <span class="cart-amount">{{
-              carritoService.subtotal() | currency: 'PEN' : 'S/ ' : '1.2-2'
-            }}</span>
-          </a>
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18"
+                />
+                <path
+                  d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25"
+                />
+                <circle cx="18" cy="20" r="2" />
+                <circle cx="8" cy="20" r="2" />
+              </svg>
+              <span class="cart-amount">{{
+                carritoService.subtotal() | currency: 'PEN' : 'S/ ' : '1.2-2'
+              }}</span>
+            </a>
+          }
         </div>
       </div>
     </header>

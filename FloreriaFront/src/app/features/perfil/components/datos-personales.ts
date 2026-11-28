@@ -12,7 +12,6 @@ import {
 
 type ProfileField = 'nombre' | 'apellidos' | 'telefono' | 'distrito' | 'direccion';
 
-/** Tarjeta "Datos personales" de Mi cuenta: U de nombres, apellidos, teléfono, distrito y dirección. */
 @Component({
   selector: 'app-datos-personales',
   imports: [ReactiveFormsModule, UiIcon],
@@ -96,7 +95,7 @@ type ProfileField = 'nombre' | 'apellidos' | 'telefono' | 'distrito' | 'direccio
         </div>
 
         <div class="field">
-          <label for="perfil-direccion">Dirección de entrega</label>
+          <label for="perfil-direccion">Dirección (opcional)</label>
           <input
             id="perfil-direccion"
             type="text"
@@ -108,7 +107,7 @@ type ProfileField = 'nombre' | 'apellidos' | 'telefono' | 'distrito' | 'direccio
             aria-describedby="perfil-direccion-hint"
           />
           <span class="field-hint" id="perfil-direccion-hint">
-            La usaremos como dirección sugerida al hacer tus pedidos.
+            Solo para tus datos: todos los pedidos se recogen en la tienda.
           </span>
           @if (showError('direccion')) {
             <span class="field-error">{{ errorText('direccion') }}</span>
@@ -155,7 +154,7 @@ export class DatosPersonales {
   });
 
   constructor() {
-    // Cada vez que llegan datos nuevos del perfil, se cargan en el formulario.
+    // Rellena el formulario cada vez que cambia el perfil
     effect(() => this.fill(this.profile()));
     this.form.valueChanges.subscribe(() => this.saved.set(false));
   }
@@ -200,7 +199,7 @@ export class DatosPersonales {
     this.account.updateProfile(this.form.getRawValue()).subscribe({
       next: (profile) => {
         this.loading.set(false);
-        this.profileChange.emit(profile); // el padre actualiza el perfil y el effect rellena el formulario
+        this.profileChange.emit(profile);
         this.saved.set(true);
       },
       error: (error: unknown) => {
@@ -219,7 +218,7 @@ export class DatosPersonales {
     });
   }
 
-  /** emitEvent: false para que rellenar el formulario no borre el mensaje de "se guardaron". */
+  // emitEvent: false para no borrar el aviso de "cambios guardados"
   private fill(profile: UserProfile): void {
     this.form.reset(
       {

@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.UUID;
 
 public class UsuarioPrincipal implements UserDetails {
-
     private final UUID id;
     private final String nombre;
     private final String email;

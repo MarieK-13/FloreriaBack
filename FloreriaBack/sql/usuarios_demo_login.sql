@@ -1,15 +1,5 @@
--- SOLO para una base de datos local/de pruebas. No ejecutar en produccion.
--- PostgreSQL. Reejecutar este archivo actualiza las dos cuentas de prueba y sus claves.
---
--- Login de cliente:
--- POST http://localhost:8080/api/auth/login
---
--- Login de administrador:
--- POST http://localhost:8080/api/auth/login
---
--- La API responde con token y rol (CLIENTE o ADMINISTRADOR). El frontend envia al
--- administrador a /dashboard, pero esa ruta/panel aun no existe; la ruta comodin lo
--- redirige a Inicio hasta que el Dashboard se incorpore.
+
+-- Solo para desarrollo: no uses estas cuentas en producción.
 
 BEGIN;
 
@@ -35,7 +25,7 @@ VALUES
         'Ica',
         'Direccion de prueba',
         'cliente.demo@example.com',
-        '$2a$10$4YZSECg3rB890VAzJtkxNesEuDpHGjulz8Bji17Bhq6js7YgpESd.',
+        '$2a$10$gxE6KHEWai4WkGwHdhEN7.w9N8DaDjZA6SlrVdKBihLZH4WBmDaGW',
         'CLIENTE',
         TRUE,
         CURRENT_TIMESTAMP
@@ -48,8 +38,21 @@ VALUES
         'Ica',
         'Direccion de prueba',
         'admin.demo@example.com',
-        '$2a$10$TuJCe9lvaV6znJ.e6nRAyet.ckpFomhM0pwV583RV0jIOn9saYlQ2',
+        '$2a$10$PhzSZjgEd/HQI4/AXOyRk.QA94E/MeeDI7jX1bQR7SWsEDYVd31ii',
         'ADMINISTRADOR',
+        TRUE,
+        CURRENT_TIMESTAMP
+    ),
+    (
+        '5f3c1a7e-2d4b-4c8e-9a61-7b0e3d2f9c14',
+        'Operario',
+        'Demo',
+        '+51987654323',
+        'Ica',
+        'Direccion de prueba',
+        'operario.demo@example.com',
+        '$2a$10$OCYMzDtm1mh7aYju7noAxeZ/pAj6Fx8Bo1zVMDKXdgbhxY1aFYLYa',
+        'OPERARIO',
         TRUE,
         CURRENT_TIMESTAMP
     )

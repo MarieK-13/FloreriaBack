@@ -15,7 +15,6 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 public class FechaImportanteRequestDTO {
-
     @NotBlank(message = "La ocasión es obligatoria")
     @Size(max = 80, message = "La ocasión no puede superar los 80 caracteres")
     private String ocasion;
@@ -27,5 +26,5 @@ public class FechaImportanteRequestDTO {
     @NotNull(message = "La fecha es obligatoria")
     private LocalDate fecha;
 
-    private Integer diasAnticipacion; 
+    private Integer diasAnticipacion;
 }

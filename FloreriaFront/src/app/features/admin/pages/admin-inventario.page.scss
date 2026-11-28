@@ -1,0 +1,49 @@
+.tabla {
+  overflow-x: auto;
+  margin: 0 -8px;
+}
+
+.minimo {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.muted {
+  color: var(--color-muted);
+  font-size: 0.86rem;
+}
+
+.pos {
+  color: var(--color-brand);
+}
+
+.neg {
+  color: var(--color-danger);
+}
+
+.note {
+  max-width: 220px;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.sub {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--color-muted);
+}
+
+.costo {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-dark);
+  font-size: 0.82rem;
+}

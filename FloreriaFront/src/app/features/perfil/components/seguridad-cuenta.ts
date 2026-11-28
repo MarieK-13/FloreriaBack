@@ -9,10 +9,6 @@ import { fieldsMatch } from '../../../shared/validators/form-validators';
 
 type Panel = 'email' | 'password' | 'delete' | null;
 
-/**
- * Tarjeta "Acceso y seguridad" de Mi cuenta:
- * U cambiar correo, U cambiar contraseña y D eliminar la cuenta.
- */
 @Component({
   selector: 'app-seguridad-cuenta',
   imports: [ReactiveFormsModule, UiIcon],
@@ -26,7 +22,6 @@ type Panel = 'email' | 'password' | 'delete' | null;
         </p>
       }
 
-      <!-- Correo -->
       <div class="security-row">
         <div>
           <span class="row-label">Correo electrónico</span>
@@ -90,7 +85,6 @@ type Panel = 'email' | 'password' | 'delete' | null;
         </form>
       }
 
-      <!-- Contraseña -->
       <div class="security-row">
         <div>
           <span class="row-label">Contraseña</span>
@@ -182,7 +176,6 @@ type Panel = 'email' | 'password' | 'delete' | null;
         </form>
       }
 
-      <!-- Eliminar cuenta -->
       <div class="danger-zone">
         <div class="security-row security-row--danger">
           <div>
@@ -352,7 +345,6 @@ export class SeguridadCuenta {
     });
   }
 
-  /** Valida el formulario y deja todo listo para enviar. */
   private ready(form: FormGroup): boolean {
     if (this.loading()) {
       return false;
@@ -373,7 +365,6 @@ export class SeguridadCuenta {
     this.success.set(message);
   }
 
-  /** Muestra el error y limpia el campo de contraseña para que la vuelva a escribir. */
   private fail(error: unknown, form: FormGroup, passwordField: string): void {
     this.loading.set(false);
     const { message, fieldErrors } = this.auth.toAuthError(error);

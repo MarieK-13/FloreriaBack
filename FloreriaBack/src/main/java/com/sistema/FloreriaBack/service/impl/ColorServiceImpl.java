@@ -17,7 +17,6 @@ import java.util.UUID;
 
 @Service
 public class ColorServiceImpl implements ColorService {
-
     private final ColorRepository repository;
     private final ProductoRepository productoRepository;
     private final ColorMapper mapper;
@@ -72,9 +71,10 @@ public class ColorServiceImpl implements ColorService {
     @Override
     @Transactional
     public void eliminar(UUID id) {
-        Color color = repository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Color no encontrado: " + id));
-        if (productoRepository.existsByColorIgnoreCase(color.getNombre())) {
+        if (!repository.existsById(id)) {
+            throw new ResourceNotFoundException("Color no encontrado: " + id);
+        }
+        if (productoRepository.existsByColorId(id)) {
             throw new BusinessRuleException("No se puede eliminar el color porque tiene productos asociados");
         }
         repository.deleteById(id);

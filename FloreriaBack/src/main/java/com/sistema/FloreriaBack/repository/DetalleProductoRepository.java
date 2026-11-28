@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface DetalleProductoRepository extends JpaRepository<DetalleProducto, UUID> {
-
     Optional<DetalleProducto> findByProductoId(UUID productoId);
 
     boolean existsByProductoId(UUID productoId);

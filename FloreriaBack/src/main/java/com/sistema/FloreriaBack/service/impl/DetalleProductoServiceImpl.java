@@ -20,7 +20,6 @@ import java.util.stream.Collectors;
 
 @Service
 public class DetalleProductoServiceImpl implements DetalleProductoService {
-
     private final DetalleProductoRepository repository;
     private final ProductoRepository productoRepository;
     private final DetalleProductoMapper mapper;
@@ -71,7 +70,6 @@ public class DetalleProductoServiceImpl implements DetalleProductoService {
         return mapper.toResponseDTO(detalle);
     }
 
-    /** Actualiza la ficha técnica. El producto al que pertenece no cambia (relación uno a uno). */
     @Override
     @Transactional
     public DetalleProductoResponseDTO actualizar(UUID id, DetalleProductoUpdateRequestDTO dto) {

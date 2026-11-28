@@ -1,18 +1,13 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
-/** Celular peruano: 9 dígitos que empiezan en 9, con o sin +51 y espacios (igual que el backend). */
+// Mismo formato que valida el backend: 9 dígitos que empiezan en 9, con o sin +51
 export const PERU_MOBILE = /^(\+?51)?[\s-]*9([\s-]*\d){8}$/;
 
-/** No acepta un texto hecho solo de espacios. */
 export const notBlank: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
   typeof control.value === 'string' && control.value.length > 0 && control.value.trim() === ''
     ? { blank: true }
     : null;
 
-/**
- * Validador de grupo: los dos campos deben ser iguales (contraseña y su confirmación).
- * Marca el error "passwordMismatch" en el grupo.
- */
 export function fieldsMatch(field: string, confirmation: string): ValidatorFn {
   return (group: AbstractControl): ValidationErrors | null => {
     const value = group.get(field)?.value;
@@ -21,7 +16,7 @@ export function fieldsMatch(field: string, confirmation: string): ValidatorFn {
   };
 }
 
-/** Muestra +51987654321 como "+51 987 654 321". */
+// +51987654321 -> "+51 987 654 321"
 export function formatPeruMobile(phone: string | null | undefined): string {
   if (!phone) {
     return '';

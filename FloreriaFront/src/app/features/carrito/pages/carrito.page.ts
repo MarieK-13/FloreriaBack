@@ -1,264 +1,139 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { BRAND_CONFIG } from '../../../core/config/brand.config';
+import { traducirError } from '../../../core/errors/app-error';
 import { AccountService } from '../../../core/services/account.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { PedidosService } from '../../../core/services/pedidos.service';
+import { FRANJA_INFO, FranjaHoraria } from '../../../shared/models/pedido.model';
 import { CarritoService } from '../services/carrito.service';
+
+interface OpcionFecha {
+  valor: string;
+  etiqueta: string;
+}
+
+const CELULAR_PERU = /^(\+?51)?[\s-]*9([\s-]*\d){8}$/;
 
 @Component({
   selector: 'app-carrito-page',
-  imports: [CurrencyPipe, DatePipe, FormsModule, RouterLink],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink],
   template: `
-    <div class="cart-page">
-      <header class="cart-header">
+    <div class="cart-page fs-enter">
+      <header class="cart-head">
         <div>
-          <span class="eyebrow-tag">TU SELECCIÓN FLORAL</span>
-          <h1>Carrito de compras</h1>
+          <span class="eyebrow">Tu selección floral</span>
+          <h1>Carrito</h1>
         </div>
-
-        @if (carritoService.items().length > 0 && !pedidoConfirmado()) {
-          <button
-            type="button"
-            class="btn-outline-pill"
-            (click)="carritoService.vaciarCarrito(true)"
-          >
-            Vaciar carrito
-          </button>
+        @if (carrito.items().length > 0) {
+          <button type="button" class="fs-btn fs-btn--ghost" (click)="carrito.vaciarCarrito(true)">Vaciar carrito</button>
         }
       </header>
 
-      @if (pedidoConfirmado(); as pedido) {
-        <section class="ticket-wrapper">
-          <article class="pickup-ticket">
-            <div class="ticket-top">
-              <span class="ticket-badge">TICKET OFICIAL DE RECOJO</span>
-              <h2>FloriaSmart · Taller Floral Ica</h2>
-              <p>Muestra este código digital o impreso en recepción para abonar y retirar tu arreglo.</p>
-
-              <div class="ticket-code-box">
-                <span class="code-label">CÓDIGO ÚNICO DE PEDIDO</span>
-                <strong class="code-value">FS-{{ pedido.id?.slice(0, 6)?.toUpperCase() }}</strong>
-              </div>
-            </div>
-
-            <div class="ticket-perforation" aria-hidden="true">
-              <span></span>
-              <div class="dashed-line"></div>
-              <span></span>
-            </div>
-
-            <div class="ticket-details">
-              <div class="detail-row">
-                <span>Establecimiento</span>
-                <strong>Sede Principal Ica (Av. San Martín 420)</strong>
-              </div>
-              <div class="detail-row">
-                <span>Modalidad</span>
-                <strong>Recojo en tienda</strong>
-              </div>
-              <div class="detail-row">
-                <span>Datos y Horario</span>
-                <strong>{{ pedido.instruccionesEntrega }}</strong>
-              </div>
-              <div class="detail-row">
-                <span>Modalidad de pago</span>
-                <strong>Pago presencial en recepción (Efectivo, Yape, Plin o Tarjeta)</strong>
-              </div>
-              <div class="detail-row">
-                <span>Fecha de emisión</span>
-                <strong>{{ pedido.fechaPedido | date: 'dd/MM/yyyy · HH:mm' }}</strong>
-              </div>
-              <div class="detail-row">
-                <span>Estado actual</span>
-                <strong class="status-pill">{{ pedido.estado || 'PENDIENTE' }}</strong>
-              </div>
-              <div class="detail-row total-line">
-                <span>Total a abonar en tienda</span>
-                <strong>{{ pedido.total | currency: 'PEN' : 'S/ ' }}</strong>
-              </div>
-            </div>
-
-            <div class="ticket-actions">
-              <button type="button" class="btn-outline-pill" (click)="imprimirTicket()">
-                🖨️ Imprimir / Guardar PDF
-              </button>
-              <a routerLink="/mis-pedidos" class="btn-brand-pill">Ver en Mis pedidos</a>
-            </div>
-          </article>
-
-          <a routerLink="/catalogo" class="back-catalog-link">← Seguir explorando catálogo</a>
-        </section>
-      } @else if (carritoService.items().length === 0) {
-        <section class="empty-state">
-          <div class="empty-icon" aria-hidden="true">✿</div>
-          <h2>Tu carrito está vacío</h2>
-          <p>
-            Descubre nuestros ramos frescos, boxes de rosas y detalles diseñados para sorprender.
-          </p>
-          <a routerLink="/catalogo" class="btn-brand-pill">Explorar catálogo floral</a>
+      @if (carrito.items().length === 0) {
+        <section class="fs-card fs-state">
+          <span class="empty-icon" aria-hidden="true">✿</span>
+          <strong>Tu carrito está vacío</strong>
+          <p>Descubre ramos frescos, boxes y detalles para sorprender.</p>
+          <a routerLink="/catalogo" class="fs-btn">Explorar catálogo</a>
         </section>
       } @else {
         <div class="cart-layout">
-          <section class="cart-items-col" aria-label="Productos en el carrito">
-            @for (item of carritoService.items(); track item.producto.id) {
-              <article class="cart-item-card">
-                <div
-                  class="item-thumb"
-                  [style.backgroundImage]="
-                    item.producto.imageUrl ? 'url(' + item.producto.imageUrl + ')' : null
-                  "
-                >
-                  @if (!item.producto.imageUrl) {
-                    <span>✿</span>
+          <section class="items fs-stagger" aria-label="Productos en el carrito">
+            @for (item of carrito.items(); track item.producto.id) {
+              <article class="item fs-card">
+                <div class="thumb fs-zoom">
+                  @if (item.producto.imageUrl) {
+                    <img [src]="item.producto.imageUrl" [alt]="item.producto.name" loading="lazy" />
+                  } @else {
+                    <span aria-hidden="true">✿</span>
                   }
                 </div>
-
                 <div class="item-info">
-                  <span class="item-cat">{{ item.producto.category }}</span>
+                  <small>{{ item.producto.category }}</small>
                   <h3>{{ item.producto.name }}</h3>
-                  <p class="item-unit-price">
-                    {{ item.producto.price | currency: 'PEN' : 'S/ ' }} por unidad
-                  </p>
+                  <span class="unit">{{ item.producto.price | currency: 'PEN' : 'S/ ' }} c/u</span>
                 </div>
-
-                <div class="item-controls">
-                  <div class="qty-stepper">
-                    <button
-                      type="button"
-                      aria-label="Disminuir cantidad"
-                      (click)="
-                        carritoService.actualizarCantidad(item.producto.id, item.cantidad - 1)
-                      "
-                    >
-                      −
-                    </button>
-                    <span>{{ item.cantidad }}</span>
-                    <button
-                      type="button"
-                      aria-label="Aumentar cantidad"
-                      (click)="
-                        carritoService.actualizarCantidad(item.producto.id, item.cantidad + 1)
-                      "
-                    >
-                      +
-                    </button>
-                  </div>
-
-                  <strong class="item-subtotal">
-                    {{ item.producto.price * item.cantidad | currency: 'PEN' : 'S/ ' }}
-                  </strong>
-
-                  <button
-                    type="button"
-                    class="remove-btn"
-                    title="Eliminar producto"
-                    aria-label="Eliminar producto"
-                    (click)="carritoService.eliminarProducto(item.producto.id)"
-                  >
-                    ✕
-                  </button>
+                <div class="qty" role="group" [attr.aria-label]="'Cantidad de ' + item.producto.name">
+                  <button type="button" aria-label="Disminuir" (click)="carrito.actualizarCantidad(item.producto.id, item.cantidad - 1)">−</button>
+                  <span>{{ item.cantidad }}</span>
+                  <button type="button" aria-label="Aumentar" (click)="carrito.actualizarCantidad(item.producto.id, item.cantidad + 1)">+</button>
                 </div>
+                <strong class="subtotal">{{ item.producto.price * item.cantidad | currency: 'PEN' : 'S/ ' }}</strong>
+                <button type="button" class="remove" aria-label="Quitar producto" (click)="carrito.eliminarProducto(item.producto.id)">✕</button>
               </article>
             }
           </section>
 
-          <aside class="checkout-panel">
-            <div class="checkout-head">
-              <h2>Resumen y recojo</h2>
-              <span class="store-tag">📍 Recojo en tienda</span>
-            </div>
+          <aside class="checkout fs-card">
+            <h2>Recojo en tienda</h2>
+            <p class="store">📍 {{ store.nombre }} · {{ store.direccion }}<br /><small>{{ store.horario }}</small></p>
 
-            <p class="store-note">
-              Av. San Martín 420, Ica · <span>Envíos a domicilio próximamente</span>
-            </p>
-
-            @if (!carritoService.estaLogueado()) {
-              <div class="login-prompt">
-                <p>Inicia sesión para generar tu ticket de recojo en recepción.</p>
-                <a
-                  routerLink="/ingresar"
-                  [queryParams]="{ redirect: '/carrito' }"
-                  class="btn-brand-pill full-width"
-                >
-                  Iniciar sesión
-                </a>
-              </div>
+            @if (!auth.isLoggedIn()) {
+              <div class="fs-alert fs-alert--info">Inicia sesión para generar tu pedido.</div>
+              <a routerLink="/ingresar" [queryParams]="{ redirect: '/carrito' }" class="fs-btn fs-btn--block">Iniciar sesión</a>
             } @else {
-              <form (ngSubmit)="procesarCompra()" class="checkout-form">
-                <label class="field">
-                  <span>Persona que recoge *</span>
-                  <input
-                    type="text"
-                    name="nombreRecoge"
-                    [(ngModel)]="nombreRecoge"
-                    required
-                    placeholder="Nombre completo de quien retira"
-                  />
+              <form [formGroup]="form" (ngSubmit)="confirmar()" class="checkout-form" novalidate>
+                <label class="fs-field">
+                  <span>¿Quién recoge?</span>
+                  <input formControlName="nombreRecoge" autocomplete="name" maxlength="100" />
+                  @if (error('nombreRecoge'); as msg) { <em class="fs-field-error">{{ msg }}</em> }
                 </label>
 
-                <div class="fields-row">
-                  <label class="field">
-                    <span>Fecha de recojo *</span>
-                    <select name="diaRecojo" [(ngModel)]="diaRecojo">
-                      @for (opcion of opcionesFecha; track opcion) {
-                        <option [value]="opcion">{{ opcion }}</option>
+                <label class="fs-field">
+                  <span>Celular de quien recoge <small>(opcional)</small></span>
+                  <input formControlName="telefonoRecoge" inputmode="tel" placeholder="987 654 321" />
+                  @if (error('telefonoRecoge'); as msg) { <em class="fs-field-error">{{ msg }}</em> }
+                </label>
+
+                <div class="fs-grid-2">
+                  <label class="fs-field">
+                    <span>Fecha</span>
+                    <select formControlName="fechaRecojo">
+                      @for (opcion of fechas; track opcion.valor) {
+                        <option [value]="opcion.valor">{{ opcion.etiqueta }}</option>
                       }
                     </select>
                   </label>
-
-                  <label class="field">
-                    <span>Horario de recojo *</span>
-                    <select name="franjaHoraria" [(ngModel)]="franjaHoraria">
-                      <option value="9:30 a. m. - 12:30 p. m.">9:30 a. m. – 12:30 p. m.</option>
-                      <option value="12:30 p. m. - 4:00 p. m.">12:30 p. m. – 4:00 p. m.</option>
-                      <option value="4:00 p. m. - 7:30 p. m.">4:00 p. m. – 7:30 p. m.</option>
+                  <label class="fs-field">
+                    <span>Horario</span>
+                    <select formControlName="franjaHoraria">
+                      @for (franja of franjas; track franja.valor) {
+                        <option [value]="franja.valor">{{ franja.etiqueta }} · {{ franja.horario }}</option>
+                      }
                     </select>
                   </label>
                 </div>
 
-                <label class="field">
-                  <span>Dedicatoria para tarjeta (opcional)</span>
-                  <textarea
-                    name="dedicatoria"
-                    [(ngModel)]="dedicatoria"
-                    rows="2"
-                    placeholder="Mensaje breve para imprimir en la tarjeta..."
-                  ></textarea>
+                <label class="fs-field">
+                  <span>Dedicatoria para la tarjeta <small>(opcional)</small></span>
+                  <textarea formControlName="mensajeTarjeta" rows="2" maxlength="300"></textarea>
+                  <small>{{ form.controls.mensajeTarjeta.value.length }}/300</small>
                 </label>
 
-                <div class="payment-notice">
-                  <span aria-hidden="true">💳</span>
-                  <p>
-                    <strong>Pago en tienda al recoger:</strong> no se realiza cobro en línea.
-                    Abonas en recepción (efectivo, Yape, Plin o tarjeta) presentando tu ticket.
-                  </p>
+                <div class="terms">
+                  <p><strong>Pago anticipado:</strong> al confirmar tendrás <strong>{{ horasParaPagar }} horas</strong> para pagar por Yape o Plin e informar el número de operación. Si no, el pedido se cancela y liberamos las flores.</p>
+                  <p><strong>Recojo:</strong> tienes hasta <strong>{{ diasParaRecoger }} día</strong> después de la fecha elegida. Pasado ese plazo el pedido no es reembolsable.</p>
+                  <label class="accept">
+                    <input type="checkbox" formControlName="aceptaTerminos" />
+                    <span>Acepto las condiciones de pago y recojo</span>
+                  </label>
                 </div>
 
-                @if (errorMensaje()) {
-                  <p class="error-banner" role="alert">{{ errorMensaje() }}</p>
+                @if (errorGeneral()) {
+                  <p class="fs-alert fs-alert--error" role="alert">{{ errorGeneral() }}</p>
                 }
 
-                <div class="summary-lines">
-                  <div class="summary-row">
-                    <span>Productos ({{ carritoService.totalUnidades() }})</span>
-                    <span>{{ carritoService.subtotal() | currency: 'PEN' : 'S/ ' }}</span>
-                  </div>
-                  <div class="summary-row">
-                    <span>Tarjeta y recojo en recepción</span>
-                    <span class="free-tag">Incluido</span>
-                  </div>
-                  <div class="summary-row total-row">
-                    <span>Total a pagar en tienda</span>
-                    <strong>{{ carritoService.subtotal() | currency: 'PEN' : 'S/ ' }}</strong>
-                  </div>
-                </div>
+                <dl class="summary">
+                  <div><dt>Productos ({{ carrito.totalUnidades() }})</dt><dd>{{ carrito.subtotal() | currency: 'PEN' : 'S/ ' }}</dd></div>
+                  <div><dt>Tarjeta dedicatoria</dt><dd class="free">Gratis</dd></div>
+                  <div class="total"><dt>Total a pagar</dt><dd>{{ carrito.subtotal() | currency: 'PEN' : 'S/ ' }}</dd></div>
+                </dl>
 
-                <button
-                  type="submit"
-                  class="btn-confirm-order"
-                  [disabled]="enviando() || !nombreRecoge.trim()"
-                >
-                  {{ enviando() ? 'Generando ticket...' : 'Generar ticket de recojo' }}
+                <button type="submit" class="fs-btn fs-btn--block" [disabled]="enviando() || form.invalid">
+                  {{ enviando() ? 'Creando pedido…' : 'Confirmar pedido' }}
                 </button>
               </form>
             }
@@ -270,94 +145,99 @@ import { CarritoService } from '../services/carrito.service';
   styleUrl: './carrito.page.scss',
 })
 export class CarritoPage implements OnInit {
-  protected readonly carritoService = inject(CarritoService);
-  private readonly accountService = inject(AccountService);
+  protected readonly carrito = inject(CarritoService);
+  protected readonly auth = inject(AuthService);
+  private readonly pedidos = inject(PedidosService);
+  private readonly account = inject(AccountService);
   private readonly router = inject(Router);
 
-  protected readonly opcionesFecha = this.generarProximasFechas();
+  protected readonly store = BRAND_CONFIG.store;
+  protected readonly horasParaPagar = BRAND_CONFIG.pagos.minutosParaPagar / 60;
+  protected readonly diasParaRecoger = BRAND_CONFIG.pagos.diasParaRecoger;
+  protected readonly fechas = proximasFechas(7);
+  protected readonly franjas = (Object.keys(FRANJA_INFO) as FranjaHoraria[]).map((valor) => ({
+    valor,
+    ...FRANJA_INFO[valor],
+  }));
 
-  protected nombreRecoge = '';
-  protected diaRecojo = this.opcionesFecha[0];
-  protected franjaHoraria = '12:30 p. m. - 4:00 p. m.';
-  protected dedicatoria = '';
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    nombreRecoge: ['', [Validators.required, Validators.maxLength(100)]],
+    telefonoRecoge: ['', Validators.pattern(CELULAR_PERU)],
+    fechaRecojo: [this.fechas[0].valor, Validators.required],
+    franjaHoraria: ['TARDE' as FranjaHoraria, Validators.required],
+    mensajeTarjeta: ['', Validators.maxLength(300)],
+    aceptaTerminos: [false, Validators.requiredTrue],
+  });
 
   protected readonly enviando = signal(false);
-  protected readonly errorMensaje = signal<string | null>(null);
-  protected readonly pedidoConfirmado = signal<any | null>(null);
+  protected readonly errorGeneral = signal<string | null>(null);
+  private readonly erroresServidor = signal<Record<string, string>>({});
 
   ngOnInit(): void {
-    if (this.carritoService.estaLogueado()) {
-      this.accountService.getProfile().subscribe({
+    if (this.auth.isLoggedIn()) {
+      this.account.getProfile().subscribe({
         next: (perfil) => {
-          if (!this.nombreRecoge.trim() && perfil.nombre) {
-            this.nombreRecoge = perfil.nombre.trim();
+          const nombre = [perfil.nombre, perfil.apellidos].filter(Boolean).join(' ').trim();
+          if (!this.form.controls.nombreRecoge.value && nombre) {
+            this.form.patchValue({ nombreRecoge: nombre, telefonoRecoge: perfil.telefono ?? '' });
           }
         },
       });
     }
   }
 
-  protected procesarCompra(): void {
-    if (!this.carritoService.estaLogueado()) {
-      void this.router.navigate(['/ingresar'], { queryParams: { redirect: '/carrito' } });
+  protected error(campo: 'nombreRecoge' | 'telefonoRecoge'): string | null {
+    const control = this.form.controls[campo];
+    if (this.erroresServidor()[campo]) return this.erroresServidor()[campo];
+    if (!control.touched || control.valid) return null;
+    if (control.hasError('required')) return 'Este dato es obligatorio.';
+    if (control.hasError('pattern')) return 'Ingresa un celular de 9 dígitos que empiece en 9.';
+    return 'Revisa este dato.';
+  }
+
+  protected confirmar(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
       return;
     }
-
-    if (!this.nombreRecoge.trim()) {
-      this.errorMensaje.set('Indica el nombre de quien recogerá el pedido.');
-      return;
-    }
-
-    const direccionTienda = 'Recojo en tienda · Sede Principal Ica (Av. San Martín 420)';
-    const instruccionesRecojo = [
-      `Recoge: ${this.nombreRecoge.trim()}`,
-      `Fecha: ${this.diaRecojo} (${this.franjaHoraria})`,
-      'Pago en recepción',
-      this.dedicatoria.trim() ? `Tarjeta: "${this.dedicatoria.trim()}"` : '',
-    ]
-      .filter(Boolean)
-      .join(' | ');
-
+    const valores = this.form.getRawValue();
     this.enviando.set(true);
-    this.errorMensaje.set(null);
+    this.errorGeneral.set(null);
+    this.erroresServidor.set({});
 
-    this.carritoService.confirmarPedido(direccionTienda, instruccionesRecojo).subscribe({
-      next: (respuesta) => {
-        this.enviando.set(false);
-        this.pedidoConfirmado.set(respuesta);
-      },
-      error: (err) => {
-        this.enviando.set(false);
-        const mensajeBackend =
-          err?.error?.mensaje ||
-          err?.error?.message ||
-          'No se pudo procesar el pedido. Verifica el stock disponible.';
-        this.errorMensaje.set(mensajeBackend);
-      },
-    });
+    this.pedidos
+      .crearMiPedido({
+        fechaRecojo: valores.fechaRecojo,
+        franjaHoraria: valores.franjaHoraria,
+        nombreRecoge: valores.nombreRecoge.trim(),
+        telefonoRecoge: valores.telefonoRecoge.trim() || undefined,
+        mensajeTarjeta: valores.mensajeTarjeta.trim() || undefined,
+        detalles: this.carrito.lineasParaPedido(),
+      })
+      .subscribe({
+        next: (pedido) => {
+          this.carrito.vaciarCarrito(false);
+          void this.router.navigate(['/mis-pedidos', pedido.id], { queryParams: { nuevo: 1 } });
+        },
+        error: (err) => {
+          const error = traducirError(err);
+          this.enviando.set(false);
+          this.erroresServidor.set(error.errores ?? {});
+          this.errorGeneral.set(error.mensaje);
+        },
+      });
   }
+}
 
-  protected imprimirTicket(): void {
-    window.print();
-  }
-
-  private generarProximasFechas(): string[] {
-    const dias = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-    const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-    const lista: string[] = [];
-
-    for (let i = 0; i < 5; i++) {
-      const fecha = new Date();
-      fecha.setDate(fecha.getDate() + i);
-      const etiquetaFecha = `${dias[fecha.getDay()]} ${fecha.getDate()} ${meses[fecha.getMonth()]}`;
-      if (i === 0) {
-        lista.push(`Hoy · ${etiquetaFecha}`);
-      } else if (i === 1) {
-        lista.push(`Mañana · ${etiquetaFecha}`);
-      } else {
-        lista.push(etiquetaFecha);
-      }
-    }
-    return lista;
-  }
+function proximasFechas(cantidad: number): OpcionFecha[] {
+  const formato = new Intl.DateTimeFormat('es-PE', { weekday: 'short', day: 'numeric', month: 'short' });
+  return Array.from({ length: cantidad }, (_, i) => {
+    const fecha = new Date();
+    fecha.setDate(fecha.getDate() + i);
+    const valor = [fecha.getFullYear(), fecha.getMonth() + 1, fecha.getDate()]
+      .map((n, idx) => (idx === 0 ? String(n) : String(n).padStart(2, '0')))
+      .join('-');
+    const prefijo = i === 0 ? 'Hoy · ' : i === 1 ? 'Mañana · ' : '';
+    return { valor, etiqueta: prefijo + formato.format(fecha) };
+  });
 }

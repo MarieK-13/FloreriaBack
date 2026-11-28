@@ -43,7 +43,6 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class ProductoServiceTest {
-
     @Mock
     private ProductoRepository productoRepository;
 
@@ -113,7 +112,7 @@ class ProductoServiceTest {
                 .precio(new BigDecimal("25.00"))
                 .stock(10)
                 .disponible(true)
-                .color("Rojo")
+                .color(Color.builder().id(UUID.randomUUID()).nombre("Rojo").hex("#C0392B").build())
                 .tamano(Tamano.GRANDE)
                 .categoria(categoria)
                 .build();

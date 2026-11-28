@@ -63,7 +63,7 @@ Las rutas de cada flujo se cargan de forma diferida desde `app.routes.ts`. El ac
 
 La parte de Tienda pública cubre Inicio, Catálogo con filtros y orden, detalle de productos/packs y Nosotros. El catálogo consulta los endpoints públicos `/api/productos`, `/api/categorias` y `/api/detalle-productos`; no usa un catálogo paralelo de datos ficticios.
 
-Los filtros de precio, color, tamaño, ocasión, categoría y disponibilidad usan campos existentes en el catálogo y sus fichas. El mockup también muestra “Más recientes” y productos en campaña/descuento; la fecha de creación y los datos de campañas no están incluidos en el DTO actual del backend. Por eso esa opción de ordenamiento se muestra deshabilitada y el filtro de campañas solo coincide si la descripción de un producto declara una campaña o descuento.
+Los filtros de color y ocasión se arman con `/api/colores` y `/api/ocasiones`. "Más recientes" ordena por `fechaCreacion`, "Recomendado" muestra primero los productos destacados y el filtro de campañas usa `/api/campanas?activas=true` y el `descuentoPorcentaje` de cada producto.
 
 `CartService` mantiene en memoria las cantidades y el subtotal mientras la aplicación está abierta. Es el estado compartido para que la tarjeta de producto y la cabecera reflejen los artículos agregados; no implementa persistencia ni confirmación de pedidos.
 

@@ -26,7 +26,6 @@ import static com.sistema.FloreriaBack.util.DatosPersonales.textoOpcional;
 
 @Service
 public class CuentaServiceImpl implements CuentaService {
-
     static final String CONTRASENA_INCORRECTA = "La contraseña actual no es correcta";
 
     private final UsuarioRepository repository;
@@ -96,15 +95,10 @@ public class CuentaServiceImpl implements CuentaService {
         usuario.setEmail(nuevoEmail);
         repository.saveAndFlush(usuario);
 
-        // El token anterior tenía el correo viejo y deja de servir: se entrega uno nuevo.
         return authService.generarSesion(nuevoEmail);
     }
 
-    /**
-     * No se borra la fila porque los pedidos y cotizaciones apuntan al usuario.
-     * En su lugar se borran los datos personales, se libera el correo (para que pueda
-     * registrarse de nuevo si quiere) y la cuenta queda desactivada.
-     */
+    // Borrado lógico: pedidos y cotizaciones siguen apuntando al usuario
     @Override
     @Transactional
     public void eliminarCuenta(UUID idUsuario, EliminarCuentaRequestDTO dto) {
@@ -132,7 +126,7 @@ public class CuentaServiceImpl implements CuentaService {
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado: " + idUsuario));
     }
 
-    /** Responde 400 (no 401) para que el front no cierre la sesión por escribir mal la contraseña. */
+    // 400 y no 401: el front no debe cerrar la sesión por una contraseña mal escrita
     private void verificarContrasena(Usuario usuario, String contrasena) {
         if (contrasena == null || !passwordEncoder.matches(contrasena, usuario.getContrasena())) {
             throw new BusinessRuleException(CONTRASENA_INCORRECTA);

@@ -1,4 +1,5 @@
-# Frontend dependencies and generated output
+
+3# Frontend dependencies and generated output
 /FloreriaFront/node_modules/
 /FloreriaFront/.angular/
 /FloreriaFront/dist/

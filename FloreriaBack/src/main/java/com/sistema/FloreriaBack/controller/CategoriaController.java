@@ -21,12 +21,12 @@ public class CategoriaController {
         this.service = service;
     }
 
-    @GetMapping // Cualquiera puede ver el catálogo, no lleva @PreAuthorize (público)
+    @GetMapping
     public List<CategoriaResponseDTO> listar() {
         return service.listar();
     }
 
-    @GetMapping("/{id}") // Público
+    @GetMapping("/{id}")
     public CategoriaResponseDTO buscarPorId(@PathVariable UUID id) {
         return service.buscarPorId(id);
     }

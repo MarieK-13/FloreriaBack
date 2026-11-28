@@ -3,6 +3,8 @@ package com.sistema.FloreriaBack.service.impl;
 import com.sistema.FloreriaBack.dto.request.CheckoutClienteRequestDTO;
 import com.sistema.FloreriaBack.dto.request.DetallePedidoRequestDTO;
 import com.sistema.FloreriaBack.dto.request.PedidoRequestDTO;
+import com.sistema.FloreriaBack.dto.request.ReportePagoRequestDTO;
+import com.sistema.FloreriaBack.dto.response.PedidoHistorialResponseDTO;
 import com.sistema.FloreriaBack.dto.response.PedidoResponseDTO;
 import com.sistema.FloreriaBack.dto.response.ReporteVentasDTO;
 import com.sistema.FloreriaBack.exception.BusinessRuleException;
@@ -10,130 +12,101 @@ import com.sistema.FloreriaBack.exception.ResourceNotFoundException;
 import com.sistema.FloreriaBack.mapper.PedidoMapper;
 import com.sistema.FloreriaBack.model.DetallePedido;
 import com.sistema.FloreriaBack.model.Pedido;
+import com.sistema.FloreriaBack.model.PedidoHistorial;
 import com.sistema.FloreriaBack.model.Producto;
 import com.sistema.FloreriaBack.model.Usuario;
 import com.sistema.FloreriaBack.model.enums.EstadoPedido;
+import com.sistema.FloreriaBack.model.enums.TipoMovimiento;
+import com.sistema.FloreriaBack.repository.PedidoHistorialRepository;
 import com.sistema.FloreriaBack.repository.PedidoRepository;
 import com.sistema.FloreriaBack.repository.ProductoRepository;
 import com.sistema.FloreriaBack.repository.UsuarioRepository;
+import com.sistema.FloreriaBack.security.UsuarioActual;
+import com.sistema.FloreriaBack.security.UsuarioPrincipal;
+import com.sistema.FloreriaBack.service.InventarioService;
+import com.sistema.FloreriaBack.service.NotificacionService;
 import com.sistema.FloreriaBack.service.PedidoService;
+import com.sistema.FloreriaBack.util.DatosPersonales;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
 public class PedidoServiceImpl implements PedidoService {
 
-    private static final Set<EstadoPedido> ESTADOS_PAGADOS = Set.of(
-            EstadoPedido.PAGADO,
-            EstadoPedido.ENTREGADO);
+    static final String DIRECCION_TIENDA = "Recojo en tienda";
+    private static final String ACTOR_SISTEMA = "Sistema";
+    private static final int DIAS_MAXIMOS_ANTICIPACION = 30;
+    private static final String ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final DateTimeFormatter HORA_Y_FECHA = DateTimeFormatter.ofPattern("HH:mm 'del' dd/MM");
+    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final PedidoRepository pedidoRepository;
     private final UsuarioRepository usuarioRepository;
     private final ProductoRepository productoRepository;
+    private final PedidoHistorialRepository historialRepository;
+    private final NotificacionService notificacionService;
+    private final InventarioService inventarioService;
     private final PedidoMapper mapper;
+    private final long minutosParaPagar;
+    private final long diasParaRecoger;
+    private final SecureRandom random = new SecureRandom();
 
     public PedidoServiceImpl(PedidoRepository pedidoRepository,
-            UsuarioRepository usuarioRepository,
-            ProductoRepository productoRepository,
-            PedidoMapper mapper) {
+                             UsuarioRepository usuarioRepository,
+                             ProductoRepository productoRepository,
+                             PedidoHistorialRepository historialRepository,
+                             NotificacionService notificacionService,
+                             InventarioService inventarioService,
+                             PedidoMapper mapper,
+                             @Value("${app.pedidos.minutos-para-pagar:120}") long minutosParaPagar,
+                             @Value("${app.pedidos.dias-para-recoger:1}") long diasParaRecoger) {
         this.pedidoRepository = pedidoRepository;
         this.usuarioRepository = usuarioRepository;
         this.productoRepository = productoRepository;
+        this.historialRepository = historialRepository;
+        this.notificacionService = notificacionService;
+        this.inventarioService = inventarioService;
         this.mapper = mapper;
+        this.minutosParaPagar = minutosParaPagar;
+        this.diasParaRecoger = diasParaRecoger;
     }
 
     @Override
     @Transactional
     public PedidoResponseDTO crear(PedidoRequestDTO dto) {
         Usuario usuario = usuarioRepository.findById(dto.getUsuarioId())
-                .orElseThrow(
-                        () -> new ResourceNotFoundException("Usuario no encontrado con ID: " + dto.getUsuarioId()));
-        return procesarCreacionPedido(usuario, dto.getDireccionEntrega(), dto.getInstruccionesEntrega(), dto.getDetalles());
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con ID: " + dto.getUsuarioId()));
+        return procesarCreacion(usuario, dto);
     }
 
     @Override
     @Transactional
     public PedidoResponseDTO crearParaCliente(String emailUsuario, CheckoutClienteRequestDTO dto) {
-        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(emailUsuario)
-                .orElseThrow(
-                        () -> new ResourceNotFoundException("Usuario no encontrado con email: " + emailUsuario));
-        return procesarCreacionPedido(usuario, dto.getDireccionEntrega(), dto.getInstruccionesEntrega(), dto.getDetalles());
+        return procesarCreacion(buscarUsuarioPorEmail(emailUsuario), dto);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<PedidoResponseDTO> listarMisPedidos(String emailUsuario) {
-        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(emailUsuario)
-                .orElseThrow(
-                        () -> new ResourceNotFoundException("Usuario no encontrado con email: " + emailUsuario));
+        Usuario usuario = buscarUsuarioPorEmail(emailUsuario);
         return pedidoRepository.findByUsuarioId(usuario.getId()).stream()
-                .map(mapper::toResponseDTO)
-                .collect(Collectors.toList());
-    }
-
-    private PedidoResponseDTO procesarCreacionPedido(
-            Usuario usuario,
-            String direccionEntrega,
-            String instruccionesEntrega,
-            List<DetallePedidoRequestDTO> detalles) {
-
-        Pedido pedido = Pedido.builder()
-                .fechaPedido(LocalDateTime.now())
-                .usuario(usuario)
-                .direccionEntrega(direccionEntrega)
-                .instruccionesEntrega(instruccionesEntrega)
-                .estado(EstadoPedido.PENDIENTE)
-                .total(BigDecimal.ZERO)
-                .build();
-
-        BigDecimal totalAcumulado = BigDecimal.ZERO;
-
-        List<DetallePedidoRequestDTO> detallesOrdenados = detalles.stream()
-                .sorted(Comparator.comparing(DetallePedidoRequestDTO::getProductoId))
-                .collect(Collectors.toList());
-
-        for (DetallePedidoRequestDTO itemDto : detallesOrdenados) {
-            Producto producto = productoRepository.buscarPorIdParaActualizar(itemDto.getProductoId())
-                    .orElseThrow(
-                            () -> new ResourceNotFoundException("Producto no encontrado: " + itemDto.getProductoId()));
-
-            if (!Boolean.TRUE.equals(producto.getDisponible()) || producto.getStock() < itemDto.getCantidad()) {
-                throw new BusinessRuleException(
-                        "Stock insuficiente para \"" + producto.getNombre() + "\". Disponible: " + producto.getStock());
-            }
-
-            producto.setStock(producto.getStock() - itemDto.getCantidad());
-            if (producto.getStock() == 0) {
-                producto.setDisponible(false);
-            }
-            productoRepository.save(producto);
-
-            BigDecimal subtotal = producto.getPrecio().multiply(BigDecimal.valueOf(itemDto.getCantidad()));
-
-            DetallePedido detalle = DetallePedido.builder()
-                    .producto(producto)
-                    .productoNombre(producto.getNombre())
-                    .cantidad(itemDto.getCantidad())
-                    .precioUnitario(producto.getPrecio())
-                    .subtotal(subtotal)
-                    .build();
-
-            pedido.addDetalle(detalle);
-            totalAcumulado = totalAcumulado.add(subtotal);
-        }
-
-        pedido.setTotal(totalAcumulado);
-        Pedido guardado = pedidoRepository.save(pedido);
-        return mapper.toResponseDTO(guardado);
+                .sorted(Comparator.comparing(Pedido::getFechaPedido).reversed())
+                .map(p -> mapper.toResponseDTO(p, true))
+                .toList();
     }
 
     @Override
@@ -141,15 +114,16 @@ public class PedidoServiceImpl implements PedidoService {
     public PedidoResponseDTO buscarPorId(UUID id) {
         Pedido pedido = pedidoRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado con ID: " + id));
-        return mapper.toResponseDTO(pedido);
+        return mapper.toResponseDTO(pedido, esDelUsuarioActual(pedido.getUsuario().getId()));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<PedidoResponseDTO> listar() {
         return pedidoRepository.findAll().stream()
-                .map(mapper::toResponseDTO)
-                .collect(Collectors.toList());
+                .sorted(Comparator.comparing(Pedido::getFechaPedido).reversed())
+                .map(p -> mapper.toResponseDTO(p, false))
+                .toList();
     }
 
     @Override
@@ -158,61 +132,303 @@ public class PedidoServiceImpl implements PedidoService {
         if (!usuarioRepository.existsById(usuarioId)) {
             throw new ResourceNotFoundException("Usuario no encontrado con ID: " + usuarioId);
         }
+        boolean esDueno = esDelUsuarioActual(usuarioId);
         return pedidoRepository.findByUsuarioId(usuarioId).stream()
-                .map(mapper::toResponseDTO)
-                .collect(Collectors.toList());
+                .map(p -> mapper.toResponseDTO(p, esDueno))
+                .toList();
     }
 
-    @Transactional
     @Override
-    public PedidoResponseDTO cambiarEstado(UUID id, EstadoPedido nuevoEstado) {
-        Pedido pedido = pedidoRepository.buscarPorIdParaActualizar(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado"));
+    @Transactional(readOnly = true)
+    public List<PedidoHistorialResponseDTO> historial(UUID id) {
+        if (!pedidoRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Pedido no encontrado con ID: " + id);
+        }
+        return historialRepository.findByPedidoIdOrderByFechaAsc(id).stream()
+                .map(mapper::toHistorialResponseDTO)
+                .toList();
+    }
 
-        if (!pedido.getEstado().puedePasarA(nuevoEstado)) {
-            throw new BusinessRuleException("No se puede pasar de " + pedido.getEstado() + " a " + nuevoEstado);
+    @Override
+    @Transactional
+    public PedidoResponseDTO reportarPago(UUID id, ReportePagoRequestDTO dto) {
+        Pedido pedido = bloquearPedido(id);
+        if (pedido.getEstado() != EstadoPedido.PENDIENTE_PAGO) {
+            throw new BusinessRuleException("Este pedido no está esperando un pago");
+        }
+        if (pedido.getExpiraEn() != null && pedido.getExpiraEn().isBefore(LocalDateTime.now())) {
+            throw new BusinessRuleException("El plazo para pagar venció; el pedido será cancelado");
+        }
+        pedido.setMetodoPago(dto.getMetodoPago());
+        pedido.setNumeroOperacion(dto.getNumeroOperacion().trim().toUpperCase());
+        aplicarCambio(pedido, EstadoPedido.PAGO_POR_VALIDAR, null);
+        return mapper.toResponseDTO(pedido, true);
+    }
+
+    @Override
+    @Transactional
+    public PedidoResponseDTO cancelarPorCliente(UUID id) {
+        Pedido pedido = bloquearPedido(id);
+        if (pedido.getEstado() != EstadoPedido.PENDIENTE_PAGO) {
+            throw new BusinessRuleException("Solo puede cancelar un pedido que aún no ha pagado");
+        }
+        aplicarCambio(pedido, EstadoPedido.CANCELADO, "Cancelado por el cliente");
+        return mapper.toResponseDTO(pedido, true);
+    }
+
+    @Override
+    @Transactional
+    public PedidoResponseDTO cambiarEstado(UUID id, EstadoPedido nuevoEstado, String codigoRecojo, String motivo) {
+        Pedido pedido = bloquearPedido(id);
+        EstadoPedido actual = pedido.getEstado();
+
+        if (!actual.puedePasarA(nuevoEstado)) {
+            throw new BusinessRuleException("No se puede pasar de " + actual + " a " + nuevoEstado);
+        }
+        if (nuevoEstado == EstadoPedido.PAGO_POR_VALIDAR) {
+            throw new BusinessRuleException("El número de operación lo informa el cliente");
+        }
+        if (nuevoEstado == EstadoPedido.ENTREGADO && !codigoValido(pedido, codigoRecojo)) {
+            throw new BusinessRuleException("El código de recojo no es correcto");
         }
 
-        if (nuevoEstado == EstadoPedido.CANCELADO) {
-            List<DetallePedido> detallesOrdenados = pedido.getDetalles().stream()
-                    .sorted(Comparator.comparing(d -> d.getProducto().getId()))
-                    .collect(Collectors.toList());
+        aplicarCambio(pedido, nuevoEstado, DatosPersonales.textoOpcional(motivo));
+        return mapper.toResponseDTO(pedido, false);
+    }
 
-            for (DetallePedido detalle : detallesOrdenados) {
-                Producto producto = productoRepository.buscarPorIdParaActualizar(detalle.getProducto().getId())
-                        .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
-                producto.setStock(producto.getStock() + detalle.getCantidad());
-                producto.setDisponible(true);
-                productoRepository.save(producto);
-            }
+    @Override
+    @Transactional
+    public void cancelarPorPagoVencido(UUID id) {
+        Pedido pedido = bloquearPedido(id);
+        boolean vencido = pedido.getEstado() == EstadoPedido.PENDIENTE_PAGO
+                && pedido.getExpiraEn() != null
+                && pedido.getExpiraEn().isBefore(LocalDateTime.now());
+        if (vencido) {
+            aplicarCambio(pedido, EstadoPedido.CANCELADO, "No se recibió el pago dentro del plazo");
         }
+    }
 
-        pedido.setEstado(nuevoEstado);
-        Pedido pedidoGuardado = pedidoRepository.save(pedido);
-
-        return mapper.toResponseDTO(pedidoGuardado);
+    @Override
+    @Transactional
+    public void marcarNoRecogido(UUID id) {
+        Pedido pedido = bloquearPedido(id);
+        boolean vencido = pedido.getEstado() == EstadoPedido.LISTO_PARA_RECOJO
+                && pedido.getLimiteRecojo() != null
+                && pedido.getLimiteRecojo().isBefore(LocalDate.now());
+        if (vencido) {
+            aplicarCambio(pedido, EstadoPedido.NO_RECOGIDO, "Venció el plazo de recojo");
+        }
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<PedidoResponseDTO> listarPorRangoDeFechas(LocalDate inicio, LocalDate fin) {
         validarRango(inicio, fin);
-        return pedidoRepository.buscarPorRangoDeFechas(inicioDelDia(inicio), finDelDia(fin)).stream()
-                .map(mapper::toResponseDTO)
-                .collect(Collectors.toList());
+        return pedidoRepository.buscarPorRangoDeFechas(inicio.atStartOfDay(), fin.plusDays(1).atStartOfDay()).stream()
+                .map(p -> mapper.toResponseDTO(p, false))
+                .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public ReporteVentasDTO reporteDeVentas(LocalDate inicio, LocalDate fin) {
         validarRango(inicio, fin);
-        LocalDateTime desde = inicioDelDia(inicio);
-        LocalDateTime hasta = finDelDia(fin);
-
-        BigDecimal total = pedidoRepository.sumarVentasPagadasEnRango(desde, hasta, ESTADOS_PAGADOS);
-        long cantidad = pedidoRepository.contarPedidosPagadosEnRango(desde, hasta, ESTADOS_PAGADOS);
-
+        LocalDateTime desde = inicio.atStartOfDay();
+        LocalDateTime hasta = fin.plusDays(1).atStartOfDay();
+        BigDecimal total = pedidoRepository.sumarVentasPagadasEnRango(desde, hasta, EstadoPedido.VENTA);
+        long cantidad = pedidoRepository.contarPedidosPagadosEnRango(desde, hasta, EstadoPedido.VENTA);
         return new ReporteVentasDTO(inicio, fin, cantidad, total != null ? total : BigDecimal.ZERO);
+    }
+
+    private PedidoResponseDTO procesarCreacion(Usuario usuario, CheckoutClienteRequestDTO dto) {
+        validarFechaRecojo(dto.getFechaRecojo());
+
+        Pedido pedido = Pedido.builder()
+                .fechaPedido(LocalDateTime.now())
+                .usuario(usuario)
+                .direccionEntrega(DIRECCION_TIENDA)
+                .instruccionesEntrega(DatosPersonales.textoOpcional(dto.getInstruccionesEntrega()))
+                .fechaRecojo(dto.getFechaRecojo())
+                .franjaHoraria(dto.getFranjaHoraria())
+                .nombreRecoge(DatosPersonales.textoOpcional(dto.getNombreRecoge()))
+                .telefonoRecoge(normalizarTelefonoOpcional(dto.getTelefonoRecoge()))
+                .mensajeTarjeta(DatosPersonales.textoOpcional(dto.getMensajeTarjeta()))
+                .estado(EstadoPedido.PENDIENTE_PAGO)
+                .expiraEn(LocalDateTime.now().plusMinutes(minutosParaPagar))
+                .total(BigDecimal.ZERO)
+                .build();
+
+        // TreeMap: une productos repetidos y bloquea las filas siempre en el mismo orden (evita deadlocks)
+        Map<UUID, Integer> cantidadesPorProducto = dto.getDetalles().stream()
+                .collect(Collectors.toMap(DetallePedidoRequestDTO::getProductoId,
+                        DetallePedidoRequestDTO::getCantidad, Integer::sum, TreeMap::new));
+
+        BigDecimal total = BigDecimal.ZERO;
+        List<SalidaStock> salidas = new ArrayList<>();
+        for (Map.Entry<UUID, Integer> item : cantidadesPorProducto.entrySet()) {
+            UUID productoId = item.getKey();
+            int cantidad = item.getValue();
+            Producto producto = productoRepository.buscarPorIdParaActualizar(productoId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado: " + productoId));
+
+            if (!Boolean.TRUE.equals(producto.getDisponible()) || producto.getStock() < cantidad) {
+                throw new BusinessRuleException(
+                        "Stock insuficiente para \"" + producto.getNombre() + "\". Disponible: " + producto.getStock());
+            }
+
+            salidas.add(new SalidaStock(producto, cantidad, producto.getStock()));
+            producto.setStock(producto.getStock() - cantidad);
+            if (producto.getStock() == 0) {
+                producto.setDisponible(false);
+            }
+            productoRepository.save(producto);
+
+            BigDecimal subtotal = producto.getPrecio().multiply(BigDecimal.valueOf(cantidad));
+            pedido.addDetalle(DetallePedido.builder()
+                    .producto(producto)
+                    .productoNombre(producto.getNombre())
+                    .cantidad(cantidad)
+                    .precioUnitario(producto.getPrecio())
+                    .subtotal(subtotal)
+                    .build());
+            total = total.add(subtotal);
+        }
+
+        pedido.setTotal(total);
+        Pedido guardado = pedidoRepository.save(pedido);
+        salidas.forEach(s -> inventarioService.registrarMovimiento(
+                s.producto(), TipoMovimiento.SALIDA_VENTA, -s.cantidad(), s.stockAntes(), guardado.getId(), null));
+        registrarHistorial(guardado, null, EstadoPedido.PENDIENTE_PAGO, null);
+        notificacionService.notificar(usuario.getId(), "Pedido registrado",
+                "Paga S/ " + total + " por Yape o Plin e informa el número de operación antes de las "
+                        + guardado.getExpiraEn().format(HORA_Y_FECHA) + ". Si no, el pedido se cancela.",
+                guardado.getId());
+        return mapper.toResponseDTO(guardado, true);
+    }
+
+    private void aplicarCambio(Pedido pedido, EstadoPedido nuevoEstado, String motivo) {
+        EstadoPedido anterior = pedido.getEstado();
+
+        switch (nuevoEstado) {
+            case CANCELADO -> {
+                if (anterior.reponeStockAlCancelar()) {
+                    reponerStock(pedido);
+                }
+                pedido.setMotivoCancelacion(motivo != null ? motivo : "Cancelado por la florería");
+            }
+            case NO_RECOGIDO -> pedido.setMotivoCancelacion(motivo);
+            case PENDIENTE_PAGO -> pedido.setExpiraEn(LocalDateTime.now().plusMinutes(minutosParaPagar));
+            case PAGADO -> pedido.setFechaPagoConfirmado(LocalDateTime.now());
+            case LISTO_PARA_RECOJO -> {
+                pedido.setCodigoRecojo(generarCodigo());
+                LocalDate base = pedido.getFechaRecojo() != null && pedido.getFechaRecojo().isAfter(LocalDate.now())
+                        ? pedido.getFechaRecojo()
+                        : LocalDate.now();
+                pedido.setLimiteRecojo(base.plusDays(diasParaRecoger));
+            }
+            default -> {
+            }
+        }
+
+        pedido.setEstado(nuevoEstado);
+        pedidoRepository.save(pedido);
+        registrarHistorial(pedido, anterior, nuevoEstado, motivo);
+        notificarCliente(pedido, nuevoEstado, motivo);
+    }
+
+    private void reponerStock(Pedido pedido) {
+        List<DetallePedido> detallesOrdenados = pedido.getDetalles().stream()
+                .sorted(Comparator.comparing(d -> d.getProducto().getId()))
+                .toList();
+        for (DetallePedido detalle : detallesOrdenados) {
+            Producto producto = productoRepository.buscarPorIdParaActualizar(detalle.getProducto().getId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
+            int antes = producto.getStock();
+            producto.setStock(antes + detalle.getCantidad());
+            producto.setDisponible(true);
+            productoRepository.save(producto);
+            inventarioService.registrarMovimiento(producto, TipoMovimiento.ENTRADA_CANCELACION,
+                    detalle.getCantidad(), antes, pedido.getId(), null);
+        }
+    }
+
+    private void registrarHistorial(Pedido pedido, EstadoPedido anterior, EstadoPedido nuevo, String motivo) {
+        UsuarioPrincipal actor = UsuarioActual.obtener().orElse(null);
+        historialRepository.save(PedidoHistorial.builder()
+                .pedidoId(pedido.getId())
+                .estadoAnterior(anterior)
+                .estadoNuevo(nuevo)
+                .usuarioId(actor != null ? actor.getId() : null)
+                .usuarioNombre(actor != null ? actor.getNombre() : ACTOR_SISTEMA)
+                .motivo(motivo)
+                .fecha(LocalDateTime.now())
+                .build());
+    }
+
+    private void notificarCliente(Pedido pedido, EstadoPedido estado, String motivo) {
+        String[] aviso = switch (estado) {
+            case PENDIENTE_PAGO -> new String[]{"Pago no validado",
+                    "No pudimos validar tu pago" + (motivo != null ? " (" + motivo + ")" : "")
+                            + ". Vuelve a informarlo antes de las " + pedido.getExpiraEn().format(HORA_Y_FECHA) + "."};
+            case PAGADO -> new String[]{"Pago confirmado", "Recibimos tu pago. Pronto empezaremos a preparar tu pedido."};
+            case EN_PREPARACION -> new String[]{"Pedido en preparación", "Nuestro taller floral está armando tu pedido."};
+            case LISTO_PARA_RECOJO -> new String[]{"¡Tu pedido está listo!",
+                    "Recógelo en tienda hasta el " + pedido.getLimiteRecojo().format(FECHA)
+                            + " presentando el código " + pedido.getCodigoRecojo() + "."};
+            case ENTREGADO -> new String[]{"Pedido entregado", "Gracias por comprar en FloriaSmart."};
+            case CANCELADO -> new String[]{"Pedido cancelado", pedido.getMotivoCancelacion() + "."};
+            case NO_RECOGIDO -> new String[]{"Pedido no recogido",
+                    "Venció el plazo de recojo. Según los términos de compra, el pedido no es reembolsable."};
+            default -> null;
+        };
+        if (aviso != null) {
+            notificacionService.notificar(pedido.getUsuario().getId(), aviso[0], aviso[1], pedido.getId());
+        }
+    }
+
+    private Pedido bloquearPedido(UUID id) {
+        return pedidoRepository.buscarPorIdParaActualizar(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado"));
+    }
+
+    private Usuario buscarUsuarioPorEmail(String email) {
+        return usuarioRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado con email: " + email));
+    }
+
+    private boolean esDelUsuarioActual(UUID usuarioId) {
+        return UsuarioActual.obtener().map(u -> u.getId().equals(usuarioId)).orElse(false);
+    }
+
+    private boolean codigoValido(Pedido pedido, String codigo) {
+        return codigo != null && pedido.getCodigoRecojo() != null
+                && pedido.getCodigoRecojo().equalsIgnoreCase(codigo.trim());
+    }
+
+    private String generarCodigo() {
+        StringBuilder codigo = new StringBuilder(6);
+        for (int i = 0; i < 6; i++) {
+            codigo.append(ALFABETO_CODIGO.charAt(random.nextInt(ALFABETO_CODIGO.length())));
+        }
+        return codigo.toString();
+    }
+
+    private void validarFechaRecojo(LocalDate fecha) {
+        if (fecha == null) {
+            throw new BusinessRuleException("La fecha de recojo es obligatoria");
+        }
+        LocalDate hoy = LocalDate.now();
+        if (fecha.isBefore(hoy)) {
+            throw new BusinessRuleException("La fecha de recojo no puede ser pasada");
+        }
+        if (fecha.isAfter(hoy.plusDays(DIAS_MAXIMOS_ANTICIPACION))) {
+            throw new BusinessRuleException("Solo se aceptan pedidos con hasta " + DIAS_MAXIMOS_ANTICIPACION + " días de anticipación");
+        }
+    }
+
+    private String normalizarTelefonoOpcional(String telefono) {
+        String limpio = DatosPersonales.textoOpcional(telefono);
+        return limpio == null ? null : DatosPersonales.normalizarTelefono(limpio);
     }
 
     private void validarRango(LocalDate inicio, LocalDate fin) {
@@ -224,11 +440,6 @@ public class PedidoServiceImpl implements PedidoService {
         }
     }
 
-    private LocalDateTime inicioDelDia(LocalDate fecha) {
-        return fecha.atStartOfDay();
-    }
-
-    private LocalDateTime finDelDia(LocalDate fecha) {
-        return fecha.plusDays(1).atStartOfDay();
+    private record SalidaStock(Producto producto, int cantidad, int stockAntes) {
     }
 }

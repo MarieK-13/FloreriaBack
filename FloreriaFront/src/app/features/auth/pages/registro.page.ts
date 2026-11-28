@@ -21,7 +21,6 @@ type RegisterField =
   template: `
     <section class="auth-viewport">
       <div class="auth-boutique-card auth-boutique-card--wide auth-animate-in">
-        <!-- Panel izquierdo: Identidad visual botánica (sin ruido promocional) -->
         <aside class="auth-visual-pane" aria-hidden="true">
           <span class="visual-kicker">✿ FloriaSmart</span>
           <div class="visual-frame">
@@ -32,7 +31,6 @@ type RegisterField =
           </p>
         </aside>
 
-        <!-- Panel derecho: Formulario exclusivo de registro -->
         <div class="auth-form-pane" aria-labelledby="register-title">
           <header class="auth-header">
             <span class="kicker">Nueva cuenta</span>

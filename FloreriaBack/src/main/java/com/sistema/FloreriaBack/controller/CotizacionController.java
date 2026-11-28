@@ -17,7 +17,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/cotizaciones")
 public class CotizacionController {
-
     private final CotizacionService cotizacionService;
 
     public CotizacionController(CotizacionService cotizacionService) {

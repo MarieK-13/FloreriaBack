@@ -15,7 +15,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/colores")
 public class ColorController {
-
     private final ColorService service;
 
     public ColorController(ColorService service) {

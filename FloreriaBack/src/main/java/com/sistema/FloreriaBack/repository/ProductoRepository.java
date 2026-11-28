@@ -14,13 +14,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ProductoRepository extends JpaRepository<Producto, UUID>, JpaSpecificationExecutor<Producto> {
-
     List<Producto> findByCategoriaId(UUID categoriaId);
     boolean existsByCategoriaId(UUID categoriaId);
-    boolean existsByColorIgnoreCase(String color);
-
-    @Query("SELECT COUNT(p) > 0 FROM Producto p JOIN p.ocasiones o WHERE LOWER(o) = LOWER(:nombre)")
-    boolean existeProductoConOcasion(@Param("nombre") String nombre);
+    boolean existsByColorId(UUID colorId);
+    boolean existsByOcasionesId(UUID ocasionId);
 
     @Query("SELECT p FROM Producto p JOIN FETCH p.categoria " +
            "WHERE LOWER(p.nombre) LIKE LOWER(CONCAT('%', :nombre, '%')) " +
@@ -39,4 +36,7 @@ public interface ProductoRepository extends JpaRepository<Producto, UUID>, JpaSp
     @Query("SELECT p FROM Producto p WHERE p.id = :id")
     Optional<Producto> buscarPorIdParaActualizar(@Param("id") UUID id);
     List<Producto> findAllByOrderByFechaCreacionDesc();
+
+    @Query("SELECT p FROM Producto p LEFT JOIN FETCH p.categoria LEFT JOIN FETCH p.color")
+    List<Producto> findAllConCategoria();
 }

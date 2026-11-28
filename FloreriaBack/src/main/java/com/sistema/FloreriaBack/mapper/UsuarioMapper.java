@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class UsuarioMapper {
-
     public Usuario toEntity(UsuarioRequestDTO dto) {
         return Usuario.builder()
                 .nombre(dto.getNombre())
@@ -17,11 +16,10 @@ public class UsuarioMapper {
                 .email(dto.getEmail())
                 .contrasena(dto.getContrasena())
                 .rol(dto.getRol())
-                .activo(true) 
+                .activo(true)
                 .build();
     }
 
-    /** Copia nombre, email y rol a un usuario existente. La contraseña la maneja el servicio (se cifra). */
     public void actualizarEntidad(Usuario usuario, UsuarioUpdateRequestDTO dto) {
         usuario.setNombre(dto.getNombre());
         usuario.setEmail(dto.getEmail());

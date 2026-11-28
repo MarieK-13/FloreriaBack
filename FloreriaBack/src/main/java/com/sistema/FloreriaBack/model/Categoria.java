@@ -13,10 +13,9 @@ import java.util.UUID;
 @EqualsAndHashCode(of = "id")
 @ToString
 
-@Entity 
+@Entity
 @Table(name = "categoria")
 public class Categoria {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;

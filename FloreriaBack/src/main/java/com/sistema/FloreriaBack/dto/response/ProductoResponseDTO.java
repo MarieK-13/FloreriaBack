@@ -28,8 +28,10 @@ public class ProductoResponseDTO {
     private Boolean destacado;
     private Integer packsRestantes;
     private Integer stock;
+    private Integer stockMinimo;
     private Boolean disponible;
     private String color;
+    private String colorHex;
     private Tamano tamano;
     private String imagenUrl;
     private List<String> imagenesGaleria;

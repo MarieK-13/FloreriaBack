@@ -16,16 +16,21 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -71,14 +76,47 @@ public class GlobalExceptionHandler {
                 "Falta el parámetro obligatorio '" + ex.getParameterName() + "'");
     }
 
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<Map<String, Object>> manejarParametroNoValido(HandlerMethodValidationException ex) {
+        return construirRespuesta(HttpStatus.BAD_REQUEST, "Uno o más parámetros de la solicitud no son válidos");
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Map<String, Object>> manejarRutaInexistente(NoResourceFoundException ex) {
+        return construirRespuesta(HttpStatus.NOT_FOUND, "La ruta solicitada no existe");
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<Map<String, Object>> manejarMetodoNoPermitido(HttpRequestMethodNotSupportedException ex) {
+        return construirRespuesta(HttpStatus.METHOD_NOT_ALLOWED,
+                "El método " + ex.getMethod() + " no está permitido en esta ruta");
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<Map<String, Object>> manejarTipoContenido(HttpMediaTypeNotSupportedException ex) {
+        return construirRespuesta(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "El contenido debe enviarse como JSON");
+    }
+
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<Map<String, Object>> manejarCredencialesInvalidas(BadCredentialsException ex) {
         return construirRespuesta(HttpStatus.UNAUTHORIZED, "Email o contraseña incorrectos");
     }
 
+    @ExceptionHandler(InternalAuthenticationServiceException.class)
+    public ResponseEntity<Map<String, Object>> manejarFalloAlAutenticar(InternalAuthenticationServiceException ex) {
+        log.error("No se pudo consultar el usuario al iniciar sesión", ex);
+        return construirRespuesta(HttpStatus.SERVICE_UNAVAILABLE,
+                "No se pudo verificar el usuario. Revise la conexión con la base de datos.");
+    }
+
     @ExceptionHandler(DisabledException.class)
     public ResponseEntity<Map<String, Object>> manejarUsuarioInactivo(DisabledException ex) {
         return construirRespuesta(HttpStatus.FORBIDDEN, "El usuario está inactivo");
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Map<String, Object>> manejarAutenticacion(AuthenticationException ex) {
+        return construirRespuesta(HttpStatus.UNAUTHORIZED, "No se pudo iniciar sesión con esas credenciales");
     }
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -90,7 +128,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> manejarValidacion(MethodArgumentNotValidException ex) {
         Map<String, String> errores = new HashMap<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
-            errores.put(error.getField(), error.getDefaultMessage());
+            errores.putIfAbsent(error.getField(), error.getDefaultMessage());
         }
         Map<String, Object> body = new HashMap<>();
         body.put("timestamp", LocalDateTime.now());

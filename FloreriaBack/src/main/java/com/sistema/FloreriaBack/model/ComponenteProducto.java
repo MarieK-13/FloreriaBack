@@ -9,7 +9,6 @@ import lombok.*;
 @AllArgsConstructor
 @Embeddable
 public class ComponenteProducto {
-
     @Column(nullable = false)
     private Integer cantidad;
 

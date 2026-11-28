@@ -1,0 +1,102 @@
+@keyframes fs-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fs-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fs-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fs-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(31 111 91 / 35%);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(31 111 91 / 0%);
+  }
+}
+
+.fs-enter {
+  animation: fs-fade-up 0.35s ease-out both;
+}
+
+.fs-stagger > * {
+  animation: fs-fade-up 0.4s ease-out both;
+
+  @for $i from 1 through 12 {
+    &:nth-child(#{$i}) {
+      animation-delay: #{($i - 1) * 40ms};
+    }
+  }
+}
+
+.fs-zoom {
+  overflow: hidden;
+
+  img,
+  .fs-zoom-target {
+    transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  &:hover img,
+  &:hover .fs-zoom-target {
+    transform: scale(1.06);
+  }
+}
+
+.fs-lift {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

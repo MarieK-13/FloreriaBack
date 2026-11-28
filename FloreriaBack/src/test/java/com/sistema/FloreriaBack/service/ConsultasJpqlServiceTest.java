@@ -13,6 +13,7 @@ import com.sistema.FloreriaBack.repository.DetalleProductoRepository;
 import com.sistema.FloreriaBack.repository.FavoritoRepository;
 import com.sistema.FloreriaBack.repository.ItemCotizacionRepository;
 import com.sistema.FloreriaBack.repository.OcasionRepository;
+import com.sistema.FloreriaBack.repository.PedidoHistorialRepository;
 import com.sistema.FloreriaBack.repository.PedidoRepository;
 import com.sistema.FloreriaBack.repository.ProductoRepository;
 import com.sistema.FloreriaBack.repository.UsuarioRepository;
@@ -36,10 +37,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-
 @ExtendWith(MockitoExtension.class)
 class ConsultasJpqlServiceTest {
-
     @Mock private PedidoRepository pedidoRepository;
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private ProductoRepository productoRepository;
@@ -51,19 +50,23 @@ class ConsultasJpqlServiceTest {
     @Mock private ColorRepository colorRepository;
     @Mock private OcasionRepository ocasionRepository;
     @Mock private CampanaRepository campanaRepository;
+    @Mock private PedidoHistorialRepository historialRepository;
+    @Mock private NotificacionService notificacionService;
+    @Mock private InventarioService inventarioService;
 
     private PedidoServiceImpl pedidoService;
     private ProductoServiceImpl productoService;
 
     @BeforeEach
     void setUp() {
-        pedidoService = new PedidoServiceImpl(pedidoRepository, usuarioRepository, productoRepository, new PedidoMapper());
+        pedidoService = new PedidoServiceImpl(pedidoRepository, usuarioRepository, productoRepository,
+                historialRepository, notificacionService, inventarioService, new PedidoMapper(), 120, 1);
         productoService = new ProductoServiceImpl(
-            productoRepository, 
-            categoriaRepository, 
+            productoRepository,
+            categoriaRepository,
             new ProductoMapper(),
-            detallePedidoRepository, 
-            itemCotizacionRepository, 
+            detallePedidoRepository,
+            itemCotizacionRepository,
             detalleProductoRepository,
             favoritoRepository,
             colorRepository,
@@ -72,11 +75,11 @@ class ConsultasJpqlServiceTest {
     }
 
     @Test
-    @DisplayName("Reporte de ventas: suma y cuenta pedidos pagados o retirados")
+    @DisplayName("Reporte de ventas: suma y cuenta los pedidos que cuentan como venta")
     void reporteDeVentas_Exitoso() {
         LocalDate inicio = LocalDate.of(2026, 10, 1);
         LocalDate fin = LocalDate.of(2026, 10, 31);
-        Set<EstadoPedido> estadosPagados = Set.of(EstadoPedido.PAGADO, EstadoPedido.ENTREGADO);
+        Set<EstadoPedido> estadosPagados = EstadoPedido.VENTA;
         when(pedidoRepository.sumarVentasPagadasEnRango(any(LocalDateTime.class), any(LocalDateTime.class), eq(estadosPagados)))
                 .thenReturn(new BigDecimal("350.50"));
         when(pedidoRepository.contarPedidosPagadosEnRango(any(LocalDateTime.class), any(LocalDateTime.class), eq(estadosPagados)))

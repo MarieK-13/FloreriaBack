@@ -1,141 +1,143 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, roleGuard } from './core/guards/auth.guards';
 
+const detalleProducto = () =>
+  import('./features/catalogo/pages/detalle-producto.page').then((m) => m.DetalleProductoPage);
+
 export const routes: Routes = [
   {
     path: '',
-    title: 'Inicio | FloreriaSmart',
-    loadComponent: () =>
-      import('./features/home/pages/home.page').then((module) => module.HomePage),
+    title: 'Inicio | FloriaSmart',
+    loadComponent: () => import('./features/home/pages/home.page').then((m) => m.HomePage),
   },
   {
     path: 'catalogo',
     title: 'Catálogo | FloriaSmart',
-    loadComponent: () =>
-      import('./features/catalogo/pages/catalogo.page').then((module) => module.CatalogoPage),
+    loadComponent: () => import('./features/catalogo/pages/catalogo.page').then((m) => m.CatalogoPage),
   },
-  {
-    path: 'catalogo/:id',
-    title: 'Detalle del producto | FloriaSmart',
-    loadComponent: () =>
-      import('./features/catalogo/pages/detalle-producto.page').then(
-        (module) => module.DetalleProductoPage,
-      ),
-  },
-  {
-    path: 'productos/:id',
-    title: 'Producto | FloriaSmart',
-    loadComponent: () =>
-      import('./features/catalogo/pages/detalle-producto.page').then(
-        (module) => module.DetalleProductoPage,
-      ),
-  },
-  {
-    path: 'packs/:id',
-    loadComponent: () =>
-      import('./features/catalogo/pages/detalle-producto.page').then(
-        (module) => module.DetalleProductoPage,
-      ),
-  },
+  { path: 'catalogo/:id', title: 'Producto | FloriaSmart', loadComponent: detalleProducto },
+  { path: 'productos/:id', redirectTo: 'catalogo/:id' },
+  { path: 'packs/:id', redirectTo: 'catalogo/:id' },
   {
     path: 'nosotros',
-    loadComponent: () =>
-      import('./features/nosotros/pages/nosotros.page').then((module) => module.NosotrosPage),
+    title: 'Nosotros | FloriaSmart',
+    loadComponent: () => import('./features/nosotros/pages/nosotros.page').then((m) => m.NosotrosPage),
   },
   {
     path: 'galeria',
     title: 'Galería | FloriaSmart',
-    loadComponent: () =>
-      import('./features/galeria/pages/galeria.page').then((module) => module.GaleriaPage),
+    loadComponent: () => import('./features/galeria/pages/galeria.page').then((m) => m.GaleriaPage),
   },
   {
     path: 'ingresar',
-    title: 'Iniciar sesión · FloriaSmart',
+    title: 'Iniciar sesión | FloriaSmart',
     canActivate: [guestGuard],
-    loadComponent: () =>
-      import('./features/auth/pages/login.page').then((module) => module.LoginPage),
+    loadComponent: () => import('./features/auth/pages/login.page').then((m) => m.LoginPage),
   },
   {
     path: 'registro',
-    title: 'Crear cuenta · FloriaSmart',
+    title: 'Crear cuenta | FloriaSmart',
     canActivate: [guestGuard],
-    loadComponent: () =>
-      import('./features/auth/pages/registro.page').then((module) => module.RegistroPage),
+    loadComponent: () => import('./features/auth/pages/registro.page').then((m) => m.RegistroPage),
+  },
+  {
+    path: 'recuperar-contrasena',
+    title: 'Recuperar contraseña | FloriaSmart',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/pages/recuperar.page').then((m) => m.RecuperarPage),
+  },
+  {
+    path: 'mi-panel',
+    title: 'Mi panel | FloriaSmart',
+    canActivate: [roleGuard('CLIENTE')],
+    loadComponent: () => import('./features/perfil/pages/mi-panel.page').then((m) => m.MiPanelPage),
   },
   {
     path: 'mi-cuenta',
-    title: 'Mi cuenta · FloriaSmart',
+    title: 'Mi cuenta | FloriaSmart',
     canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/perfil/pages/mi-cuenta.page').then((module) => module.MiCuentaPage),
+    loadComponent: () => import('./features/perfil/pages/mi-cuenta.page').then((m) => m.MiCuentaPage),
   },
   {
     path: 'mis-fechas',
     title: 'Mis fechas | FloriaSmart',
-    loadComponent: () =>
-      import('./features/mis-fechas/pages/mis-fechas.page').then((m) => m.MisFechasPage),
+    loadComponent: () => import('./features/mis-fechas/pages/mis-fechas.page').then((m) => m.MisFechasPage),
   },
   {
     path: 'favoritos',
-    title: 'Mis Favoritos | FloriaSmart',
-    loadComponent: () =>
-      import('./features/favoritos/pages/favoritos.page').then((m) => m.FavoritosPage),
+    title: 'Mis favoritos | FloriaSmart',
+    loadComponent: () => import('./features/favoritos/pages/favoritos.page').then((m) => m.FavoritosPage),
   },
   {
     path: 'carrito',
-    title: 'Carrito de Compras | FloriaSmart',
+    title: 'Carrito | FloriaSmart',
     loadComponent: () => import('./features/carrito/pages/carrito.page').then((m) => m.CarritoPage),
   },
   {
-    path: 'admin',
-    title: 'Panel de administración | FloriaSmart',
-    canActivate: [roleGuard('ADMINISTRADOR', 'OPERARIO')],
+    path: 'mis-pedidos',
+    title: 'Mis pedidos | FloriaSmart',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/pedidos/pages/mis-pedidos.page').then((m) => m.MisPedidosPage),
+  },
+  {
+    path: 'mis-pedidos/:id',
+    title: 'Pedido | FloriaSmart',
+    canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/admin/layout/admin-layout.page').then((m) => m.AdminLayoutPage),
+      import('./features/pedidos/pages/pedido-detalle.page').then((m) => m.PedidoDetallePage),
+  },
+  {
+    path: 'admin',
+    title: 'Panel | FloriaSmart',
+    canActivate: [roleGuard('ADMINISTRADOR', 'OPERARIO')],
+    loadComponent: () => import('./features/admin/layout/admin-layout.page').then((m) => m.AdminLayoutPage),
     children: [
       {
         path: '',
         pathMatch: 'full',
-        title: 'Resumen del negocio | FloriaSmart',
+        title: 'Resumen | Panel',
         loadComponent: () =>
           import('./features/admin/pages/admin-dashboard.page').then((m) => m.AdminDashboardPage),
       },
       {
+        path: 'pedidos',
+        title: 'Pedidos | Panel',
+        loadComponent: () => import('./features/admin/pages/admin-orders.page').then((m) => m.AdminOrdersPage),
+      },
+      {
+        path: 'inventario',
+        title: 'Inventario | Panel',
+        loadComponent: () =>
+          import('./features/admin/pages/admin-inventario.page').then((m) => m.AdminInventarioPage),
+      },
+      {
         path: 'productos',
-        title: 'Productos | Panel de administración',
+        title: 'Productos | Panel',
+        canActivate: [roleGuard('ADMINISTRADOR')],
         loadComponent: () =>
           import('./features/admin/pages/admin-products.page').then((m) => m.AdminProductsPage),
       },
       {
-        path: 'pedidos',
-        title: 'Pedidos | Panel de administración',
-        loadComponent: () =>
-          import('./features/admin/pages/admin-orders.page').then((m) => m.AdminOrdersPage),
-      },
-      {
         path: 'categorias',
-        title: 'Categorías | Panel de administración',
+        title: 'Categorías | Panel',
+        canActivate: [roleGuard('ADMINISTRADOR')],
         loadComponent: () =>
           import('./features/admin/pages/admin-categories.page').then((m) => m.AdminCategoriesPage),
       },
       {
-        path: 'usuarios',
-        title: 'Usuarios | Panel de administración',
+        path: 'festividades',
+        title: 'Calendario | Panel',
         canActivate: [roleGuard('ADMINISTRADOR')],
         loadComponent: () =>
-          import('./features/admin/pages/admin-users.page').then((m) => m.AdminUsersPage),
+          import('./features/admin/pages/admin-festividades.page').then((m) => m.AdminFestividadesPage),
+      },
+      {
+        path: 'usuarios',
+        title: 'Usuarios | Panel',
+        canActivate: [roleGuard('ADMINISTRADOR')],
+        loadComponent: () => import('./features/admin/pages/admin-users.page').then((m) => m.AdminUsersPage),
       },
     ],
   },
-  {
-    path: 'mis-pedidos',
-    title: 'Mis pedidos · FloriaSmart',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/pedidos/pages/mis-pedidos.page').then((m) => m.MisPedidosPage),
-  },
-  {
-    path: '**',
-    redirectTo: '',
-  },
+  { path: '**', redirectTo: '' },
 ];

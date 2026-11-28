@@ -20,13 +20,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
 public class CotizacionServiceImpl implements CotizacionService {
-
     private final CotizacionRepository cotizacionRepository;
     private final UsuarioRepository usuarioRepository;
     private final ProductoRepository productoRepository;
@@ -51,7 +52,7 @@ public class CotizacionServiceImpl implements CotizacionService {
 
         Cotizacion cotizacion = Cotizacion.builder()
                 .fechaCreacion(LocalDateTime.now())
-                .usuario(usuario) 
+                .usuario(usuario)
                 .mensajeCliente(dto.getMensajeCliente())
                 .presupuesto(dto.getPresupuesto())
                 .estado(EstadoCotizacion.PENDIENTE)
@@ -59,23 +60,28 @@ public class CotizacionServiceImpl implements CotizacionService {
                 .build();
 
         BigDecimal totalAcumulado = BigDecimal.ZERO;
-        for (ItemCotizacionRequestDTO itemDto : dto.getItems()) {
-            Producto producto = productoRepository.findById(itemDto.getProductoId())
-                    .orElseThrow(() -> new ResourceNotFoundException(
-                            "Producto no encontrado: " + itemDto.getProductoId()));
+        Map<UUID, Integer> cantidadesPorProducto = dto.getItems().stream()
+                .collect(Collectors.toMap(ItemCotizacionRequestDTO::getProductoId,
+                        ItemCotizacionRequestDTO::getCantidad, Integer::sum, LinkedHashMap::new));
 
-            if (!Boolean.TRUE.equals(producto.getDisponible()) || producto.getStock() < itemDto.getCantidad()) {
+        for (Map.Entry<UUID, Integer> itemDto : cantidadesPorProducto.entrySet()) {
+            UUID productoId = itemDto.getKey();
+            int cantidad = itemDto.getValue();
+            Producto producto = productoRepository.findById(productoId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado: " + productoId));
+
+            if (!Boolean.TRUE.equals(producto.getDisponible()) || producto.getStock() < cantidad) {
                 throw new BusinessRuleException(
                         "Stock insuficiente para \"" + producto.getNombre() + "\". Disponible: " + producto.getStock());
             }
 
-            BigDecimal subtotal = producto.getPrecio().multiply(BigDecimal.valueOf(itemDto.getCantidad()));
+            BigDecimal subtotal = producto.getPrecio().multiply(BigDecimal.valueOf(cantidad));
 
             ItemCotizacion item = ItemCotizacion.builder()
                     .producto(producto)
-                    .productoNombre(producto.getNombre()) 
-                    .cantidad(itemDto.getCantidad())
-                    .precioUnitario(producto.getPrecio()) 
+                    .productoNombre(producto.getNombre())
+                    .cantidad(cantidad)
+                    .precioUnitario(producto.getPrecio())
                     .subtotal(subtotal)
                     .build();
 

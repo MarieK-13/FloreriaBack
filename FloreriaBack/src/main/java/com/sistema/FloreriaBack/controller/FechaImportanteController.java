@@ -15,9 +15,8 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/mis-fechas")
-@PreAuthorize("isAuthenticated()") 
+@PreAuthorize("isAuthenticated()")
 public class FechaImportanteController {
-
     private final FechaImportanteService service;
 
     public FechaImportanteController(FechaImportanteService service) {

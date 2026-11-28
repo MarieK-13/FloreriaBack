@@ -25,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 class PedidoRollbackIntegracionTest {
-
         @Autowired
         private PedidoService pedidoService;
 
@@ -62,23 +61,23 @@ class PedidoRollbackIntegracionTest {
                                 .stock(5)
                                 .disponible(true)
                                 .categoria(categoriaTest)
-                                .color("Rojo")
                                 .tamano(Tamano.MEDIANO)
                                 .build());
 
                 Producto productoB = productoRepository.save(Producto.builder()
                                 .nombre("Flor B " + sufijo)
                                 .precio(new BigDecimal("20.00"))
-                                .stock(1) // Stock inicial = 1
+                                .stock(1)
                                 .disponible(true)
                                 .categoria(categoriaTest)
-                                .color("Azul")
                                 .tamano(Tamano.MEDIANO)
                                 .build());
 
                 PedidoRequestDTO requestDTO = new PedidoRequestDTO();
                 requestDTO.setUsuarioId(cliente.getId());
-                requestDTO.setDireccionEntrega("Calle Falsa 123");
+                requestDTO.setFechaRecojo(java.time.LocalDate.now().plusDays(1));
+                requestDTO.setFranjaHoraria(com.sistema.FloreriaBack.model.enums.FranjaHoraria.TARDE);
+                requestDTO.setNombreRecoge("Cliente de prueba");
                 requestDTO.setDetalles(List.of(
                                 new DetallePedidoRequestDTO(productoA.getId(), 2),
                                 new DetallePedidoRequestDTO(productoB.getId(), 3)));

@@ -6,7 +6,6 @@ import java.util.UUID;
 import com.sistema.FloreriaBack.dto.response.ProductoResponseDTO;
 
 public interface FavoritoService {
-
     List<ProductoResponseDTO> listarMisFavoritos(String email);
 
     List<UUID> listarIdsFavoritos(String email);

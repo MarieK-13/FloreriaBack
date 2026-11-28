@@ -9,7 +9,6 @@
   padding-bottom: 5rem;
 }
 
-/* 1. Hero con foto circular editorial */
 .about-hero {
   align-items: center;
   background: linear-gradient(120deg, #fde6eb 0%, #fff4f2 52%, #d8f4e8 100%);
@@ -70,7 +69,6 @@
   margin-top: 1.5rem;
 }
 
-/* Marco circular de la foto */
 .about-media {
   align-items: center;
   display: flex;
@@ -149,7 +147,6 @@
   font-size: 0.76rem;
 }
 
-/* 2. Barra de métricas */
 .stats-bar {
   background: #fff;
   border: 1px solid var(--color-border);
@@ -183,7 +180,6 @@
   margin-top: 0.25rem;
 }
 
-/* 3. Cómo trabajamos (Tarjetas conectadas con estilo visual) */
 .steps-section {
   background: #f5fbf8;
   border: 1px solid rgb(23 107 88 / 10%);
@@ -270,7 +266,6 @@
   margin: 0;
 }
 
-/* 4. Pilares / Valores */
 .values-section {
   padding-block: 4.5rem;
 }
@@ -323,7 +318,6 @@
   margin: 0;
 }
 
-/* 5. Visítanos + Mapa UNIFICADOS en un solo contenedor */
 .visit-unified {
   background: #fff;
   border: 1px solid #f0dde3;
@@ -365,7 +359,6 @@
   margin: 0 0 1.35rem;
 }
 
-/* Bloque destacado de Horario de Atención */
 .schedule-box {
   background: linear-gradient(120deg, #f3fbf7, #fdf5f7);
   border: 1px solid rgb(23 107 88 / 18%);
@@ -450,7 +443,6 @@
   transform: translateY(-1px);
 }
 
-/* Mapa pegado a la derecha dentro de la misma tarjeta */
 .visit-map {
   background: #eaf7f1;
   border-left: 1px solid var(--color-border);
@@ -465,7 +457,6 @@
   width: 100%;
 }
 
-/* Responsive */
 @media (max-width: 960px) {
   .about-hero,
   .visit-unified {

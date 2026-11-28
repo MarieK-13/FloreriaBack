@@ -1,8 +1,9 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { API_BASE_URL } from '../api/api.config';
+import { SILENT_ERRORS } from '../errors/app-error';
 import {
   AuthError,
   AuthResponse,
@@ -28,23 +29,31 @@ export class AuthService {
 
   login(credentials: LoginRequest, remember = true): Observable<AuthResponse> {
     return this.http
-      .post<AuthResponse>(`${API_BASE_URL}/auth/login`, {
-        email: credentials.email.trim(),
-        contrasena: credentials.contrasena,
-      })
+      .post<AuthResponse>(
+        `${API_BASE_URL}/auth/login`,
+        {
+          email: credentials.email.trim(),
+          contrasena: credentials.contrasena,
+        },
+        { context: this.erroresEnFormulario() },
+      )
       .pipe(tap((response) => this.startSession(response, remember)));
   }
 
   register(data: RegisterRequest): Observable<AuthResponse> {
     return this.http
-      .post<AuthResponse>(`${API_BASE_URL}/auth/register`, {
-        nombre: data.nombre.trim(),
-        apellidos: data.apellidos.trim(),
-        email: data.email.trim(),
-        telefono: data.telefono.trim(),
-        contrasena: data.contrasena,
-        aceptaTerminos: data.aceptaTerminos,
-      })
+      .post<AuthResponse>(
+        `${API_BASE_URL}/auth/register`,
+        {
+          nombre: data.nombre.trim(),
+          apellidos: data.apellidos.trim(),
+          email: data.email.trim(),
+          telefono: data.telefono.trim(),
+          contrasena: data.contrasena,
+          aceptaTerminos: data.aceptaTerminos,
+        },
+        { context: this.erroresEnFormulario() },
+      )
       .pipe(tap((response) => this.startSession(response, true)));
   }
 
@@ -161,15 +170,17 @@ export class AuthService {
     try {
       this.removeStoredSession();
       (remember ? localStorage : sessionStorage).setItem(STORAGE_KEY, JSON.stringify(session));
-    } catch {
-    }
+    } catch {}
   }
 
   private removeStoredSession(): void {
     try {
       localStorage.removeItem(STORAGE_KEY);
       sessionStorage.removeItem(STORAGE_KEY);
-    } catch {
-    }
+    } catch {}
+  }
+
+  private erroresEnFormulario(): HttpContext {
+    return new HttpContext().set(SILENT_ERRORS, true);
   }
 }

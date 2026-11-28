@@ -1,4 +1,4 @@
-package com.sistema.FloreriaBack.model; 
+package com.sistema.FloreriaBack.model;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -22,7 +22,6 @@ import java.util.UUID;
 @AllArgsConstructor
 @Builder
 public class Favorito {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;

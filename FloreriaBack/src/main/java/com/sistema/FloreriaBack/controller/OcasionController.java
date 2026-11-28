@@ -15,7 +15,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/ocasiones")
 public class OcasionController {
-
     private final OcasionService service;
 
     public OcasionController(OcasionService service) {

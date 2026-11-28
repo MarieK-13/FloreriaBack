@@ -22,7 +22,6 @@ import static com.sistema.FloreriaBack.util.DatosPersonales.normalizarEmail;
 
 @Service
 public class UsuarioServiceImpl implements UsuarioService {
-
     private final UsuarioRepository repository;
     private final UsuarioMapper mapper;
     private final PasswordEncoder passwordEncoder;

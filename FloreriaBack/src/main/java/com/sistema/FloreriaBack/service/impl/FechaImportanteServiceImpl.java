@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.sistema.FloreriaBack.dto.request.FechaImportanteRequestDTO;
 import com.sistema.FloreriaBack.dto.response.FechaImportanteResponseDTO;
+import com.sistema.FloreriaBack.exception.BusinessRuleException;
 import com.sistema.FloreriaBack.exception.ResourceNotFoundException;
 import com.sistema.FloreriaBack.mapper.FechaImportanteMapper;
 import com.sistema.FloreriaBack.model.FechaImportante;
@@ -16,11 +17,14 @@ import com.sistema.FloreriaBack.repository.UsuarioRepository;
 import com.sistema.FloreriaBack.service.FechaImportanteService;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class FechaImportanteServiceImpl implements FechaImportanteService {
+    private static final Set<Integer> DIAS_PERMITIDOS = Set.of(1, 3, 7);
+    private static final String NO_ENCONTRADA = "Fecha importante no encontrada o no pertenece al usuario";
 
     private final FechaImportanteRepository fechaImportanteRepository;
     private final UsuarioRepository usuarioRepository;
@@ -39,6 +43,7 @@ public class FechaImportanteServiceImpl implements FechaImportanteService {
     @Override
     @Transactional
     public FechaImportanteResponseDTO crearFecha(FechaImportanteRequestDTO request) {
+        validarDiasAnticipacion(request.getDiasAnticipacion());
         Usuario usuario = obtenerUsuarioAutenticado();
         FechaImportante nuevaFecha = fechaImportanteMapper.toEntity(request, usuario);
         FechaImportante guardada = fechaImportanteRepository.save(nuevaFecha);
@@ -48,9 +53,10 @@ public class FechaImportanteServiceImpl implements FechaImportanteService {
     @Override
     @Transactional
     public FechaImportanteResponseDTO actualizarFecha(UUID id, FechaImportanteRequestDTO request) {
+        validarDiasAnticipacion(request.getDiasAnticipacion());
         Usuario usuario = obtenerUsuarioAutenticado();
         FechaImportante fechaExistente = fechaImportanteRepository.findByIdAndUsuarioId(id, usuario.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Fecha importante no encontrada o no pertenece al usuario"));
+                .orElseThrow(() -> new ResourceNotFoundException(NO_ENCONTRADA));
 
         fechaImportanteMapper.updateEntityFromRequest(fechaExistente, request);
         FechaImportante actualizada = fechaImportanteRepository.save(fechaExistente);
@@ -60,15 +66,15 @@ public class FechaImportanteServiceImpl implements FechaImportanteService {
     @Override
     @Transactional
     public FechaImportanteResponseDTO actualizarDiasAnticipacion(UUID id, Integer diasAnticipacion) {
+        if (diasAnticipacion == null) {
+            throw new BusinessRuleException("Debe indicar los días de anticipación (1, 3 o 7)");
+        }
+        validarDiasAnticipacion(diasAnticipacion);
         Usuario usuario = obtenerUsuarioAutenticado();
         FechaImportante fechaExistente = fechaImportanteRepository.findByIdAndUsuarioId(id, usuario.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Fecha importante no encontrada o no pertenece al usuario"));
+                .orElseThrow(() -> new ResourceNotFoundException(NO_ENCONTRADA));
 
-        int diasValidos = (diasAnticipacion != null && List.of(1, 3, 7).contains(diasAnticipacion))
-                ? diasAnticipacion
-                : 7;
-
-        fechaExistente.setDiasAnticipacion(diasValidos);
+        fechaExistente.setDiasAnticipacion(diasAnticipacion);
         FechaImportante actualizada = fechaImportanteRepository.save(fechaExistente);
         return fechaImportanteMapper.toResponseDTO(actualizada);
     }
@@ -78,9 +84,15 @@ public class FechaImportanteServiceImpl implements FechaImportanteService {
     public void eliminarFecha(UUID id) {
         Usuario usuario = obtenerUsuarioAutenticado();
         FechaImportante fechaExistente = fechaImportanteRepository.findByIdAndUsuarioId(id, usuario.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Fecha importante no encontrada o no pertenece al usuario"));
+                .orElseThrow(() -> new ResourceNotFoundException(NO_ENCONTRADA));
 
         fechaImportanteRepository.delete(fechaExistente);
+    }
+
+    private void validarDiasAnticipacion(Integer dias) {
+        if (dias != null && !DIAS_PERMITIDOS.contains(dias)) {
+            throw new BusinessRuleException("Los días de anticipación solo pueden ser 1, 3 o 7");
+        }
     }
 
     private Usuario obtenerUsuarioAutenticado() {

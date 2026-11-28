@@ -3,161 +3,108 @@ import localeEsPe from '@angular/common/locales/es-PE';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { API_BASE_URL } from '../../../core/api/api.config';
+import { AuthResponse } from '../../../core/models/auth.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { AdminDashboardPage } from './admin-dashboard.page';
 
+const operativo = {
+  fecha: '2026-11-28',
+  pedidosHoy: { PAGADO: 2, ENTREGADO: 1 },
+  pagosPorValidar: 2,
+  porPreparar: 1,
+  personalizadosPendientes: 4,
+  recojosHoy: [{ pedidoId: 'abcdef12-0000', franjaHoraria: 'TARDE', nombreRecoge: 'Luis', estado: 'LISTO_PARA_RECOJO', total: 80 }],
+  recojosManana: 3,
+  stock: { totalProductos: 5, enStock: 4, stockBajo: 1, agotados: 1, criticos: [] },
+  proximasFechas: [],
+  ultimosPedidos: [
+    { pedidoId: 'fedcba98-0000', fechaPedido: '2026-11-28T10:00:00', cliente: 'Ana Pérez', estado: 'PAGADO', total: 120 },
+  ],
+};
+
+function sesion(rol: AuthResponse['rol']): AuthResponse {
+  return { token: 't', tipo: 'Bearer', expiraEnMs: 60000, usuarioId: 'u', nombre: 'Ana', email: 'a@a.com', rol };
+}
+
 describe('AdminDashboardPage', () => {
   let http: HttpTestingController;
-  let isAdministrator: boolean;
 
   beforeEach(async () => {
     registerLocaleData(localeEsPe);
-    isAdministrator = true;
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [AdminDashboardPage],
-      providers: [
-        { provide: AuthService, useValue: { hasRole: () => isAdministrator } },
-        provideHttpClient(),
-        provideHttpClientTesting(),
-      ],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
     http.verify();
+    localStorage.clear();
   });
 
-  it('carga métricas y solo incluye pedidos pagados en el ranking de productos', async () => {
+  function iniciarSesion(rol: AuthResponse['rol']): void {
+    TestBed.inject(AuthService).login({ email: 'a@a.com', contrasena: 'x' }).subscribe();
+    http.expectOne(`${API_BASE_URL}/auth/login`).flush(sesion(rol));
+  }
+
+  it('el operario solo consulta el resumen operativo', async () => {
+    iniciarSesion('OPERARIO');
     const fixture = TestBed.createComponent(AdminDashboardPage);
     fixture.detectChanges();
 
-    const salesRequest = http.expectOne(
-      (request) => request.url === `${API_BASE_URL}/pedidos/reportes/ventas`,
-    );
-    const ordersRequest = http.expectOne(
-      (request) => request.url === `${API_BASE_URL}/pedidos/reportes/rango`,
-    );
-    expect(salesRequest.request.params.get('inicio')).toBeTruthy();
-    expect(salesRequest.request.params.get('fin')).toBeTruthy();
-    expect(ordersRequest.request.params.get('inicio')).toBe(
-      salesRequest.request.params.get('inicio'),
-    );
-    expect(ordersRequest.request.params.get('fin')).toBe(salesRequest.request.params.get('fin'));
+    http.expectOne(`${API_BASE_URL}/dashboard/operativo`).flush(operativo);
+    http.expectOne(`${API_BASE_URL}/pedidos`).flush([]);
+    http.expectNone(`${API_BASE_URL}/dashboard/financiero`);
+    await fixture.whenStable();
+    fixture.detectChanges();
 
-    salesRequest.flush({
-      fechaInicio: '2026-11-01',
-      fechaFin: '2026-11-15',
-      cantidadPedidos: 2,
-      totalVendido: 150,
+    const texto: string = fixture.nativeElement.textContent;
+    expect(texto).toContain('Pagos por validar');
+    expect(texto).toContain('Tablero del taller');
+    expect(texto).toContain('Tienes 2 pagos por validar');
+    expect(texto).toContain('FS-ABCDEF');
+    expect(texto).toContain('Cotizaciones pendientes');
+    expect(texto).not.toContain('Ventas de hoy');
+    expect(texto).not.toContain('S/');
+  });
+
+  it('el administrador ve además las ventas', async () => {
+    iniciarSesion('ADMINISTRADOR');
+    const fixture = TestBed.createComponent(AdminDashboardPage);
+    fixture.detectChanges();
+
+    const periodo = { ingresos: 100, pedidos: 2, ticketPromedio: 50, variacionPct: 10 };
+    http.expectOne(`${API_BASE_URL}/dashboard/operativo`).flush(operativo);
+    http.expectOne(`${API_BASE_URL}/dashboard/financiero`).flush({
+      moneda: 'PEN',
+      zonaHoraria: 'America/Lima',
+      hoy: periodo,
+      semana: periodo,
+      mes: periodo,
+      anio: periodo,
+      serieUltimos30Dias: [{ fecha: '2026-11-28', ingresos: 100, pedidos: 2 }],
+      ventasPorMes: [],
+      masVendidosMes: [],
+      categoriaMasVendidaMes: null,
+      clientesActivos: 10,
+      clientesNuevosMes: 3,
+      rentabilidadMes: { ventas: 100, compras: 40, ganancia: 60, margenPct: 60, comprasMesAnterior: 30 },
     });
-    ordersRequest.flush([
-      {
-        id: 'pedido-00000001',
-        fechaPedido: '2026-11-15T12:00:00',
-        total: 100,
-        estado: 'PAGADO',
-        usuarioNombre: 'Ana Flores',
-        detalles: [
-          {
-            productoId: 'producto-1',
-            productoNombre: 'Ramo de rosas',
-            cantidad: 2,
-            subtotal: 100,
-          },
-        ],
-      },
-      {
-        id: 'pedido-00000002',
-        fechaPedido: '2026-11-14T12:00:00',
-        total: 50,
-        estado: 'PENDIENTE',
-        usuarioNombre: 'Luis Jardín',
-        detalles: [
-          {
-            productoId: 'producto-2',
-            productoNombre: 'Ramo de tulipanes',
-            cantidad: 1,
-            subtotal: 50,
-          },
-        ],
-      },
-      {
-        id: 'pedido-00000003',
-        fechaPedido: '2026-11-13T12:00:00',
-        total: 500,
-        estado: 'CANCELADO',
-        usuarioNombre: 'Cliente cancelado',
-        detalles: [
-          {
-            productoId: 'producto-3',
-            productoNombre: 'Producto cancelado',
-            cantidad: 20,
-            subtotal: 500,
-          },
-        ],
-      },
-    ]);
-
     await fixture.whenStable();
     fixture.detectChanges();
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
 
-    expect(text).toContain('Pedidos del período');
-    expect(text).toContain('Ramo de rosas');
-    expect(text).toContain('2 unidades vendidas');
-    expect(text).toContain('Pedidos abiertos');
-    expect(text).not.toContain('Producto cancelado');
-    expect(text).not.toContain('Ramo de tulipanes');
-    expect(text).toContain('Ana Flores');
-  });
-
-  it('calcula el resumen del operario desde los pedidos permitidos para su rol', async () => {
-    isAdministrator = false;
-    const fixture = TestBed.createComponent(AdminDashboardPage);
-    fixture.detectChanges();
-
-    const ordersRequest = http.expectOne(`${API_BASE_URL}/pedidos`);
-    ordersRequest.flush([
-      {
-        id: 'pedido-operario-1',
-        fechaPedido: '2026-11-15T12:00:00',
-        total: 80,
-        estado: 'PAGADO',
-        usuarioNombre: 'Cliente',
-        detalles: [],
-      },
-      {
-        id: 'pedido-operario-3',
-        fechaPedido: '2026-11-14T12:00:00',
-        total: 40,
-        estado: 'PENDIENTE',
-        usuarioNombre: 'Pedido sin pagar',
-        detalles: [],
-      },
-      {
-        id: 'pedido-operario-2',
-        fechaPedido: '2026-10-15T12:00:00',
-        total: 900,
-        estado: 'PAGADO',
-        usuarioNombre: 'Fuera del período',
-        detalles: [],
-      },
-    ]);
-
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    const salesMetric = (fixture.nativeElement as HTMLElement).querySelector(
-      '.metric-card--sales',
-    ) as HTMLElement;
-
-    expect(text).toContain('80.00');
-    expect(text).toContain('Pedidos pagados o retirados');
-    expect(salesMetric.textContent).not.toContain('40.00');
-    expect(text).not.toContain('Fuera del período');
-    http.expectNone((request) => request.url.includes('/reportes/'));
+    const texto: string = fixture.nativeElement.textContent;
+    expect(texto).toContain('Ventas de hoy');
+    expect(texto).toContain('+3 nuevos este mes');
+    expect(texto).toContain('Más vendidos');
+    expect(texto).toContain('Ganancia del mes');
+    expect(texto).toContain('Margen 60%');
+    expect(texto).toContain('Ana Pérez');
+    expect(texto).toContain('Operación de hoy');
   });
 });

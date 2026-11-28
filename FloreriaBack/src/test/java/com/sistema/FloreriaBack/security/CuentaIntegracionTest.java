@@ -26,14 +26,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Pruebas del CRUD de la cuenta propia ("Mi cuenta"): /api/auth/me.
- * Cada prueba crea su propio cliente para no depender de las demás.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 class CuentaIntegracionTest {
-
     private static final String CLAVE = "Clave123";
 
     @Autowired
@@ -73,8 +68,6 @@ class CuentaIntegracionTest {
         return "Bearer " + token;
     }
 
-    // ---------- READ ----------
-
     @Test
     @DisplayName("GET /api/auth/me - Devuelve todos los datos del perfil")
     void obtener_ConToken_Retorna200() throws Exception {
@@ -86,8 +79,6 @@ class CuentaIntegracionTest {
                 .andExpect(jsonPath("$.email").value(cliente.getEmail()))
                 .andExpect(jsonPath("$.contrasena").doesNotExist());
     }
-
-    // ---------- UPDATE: datos personales ----------
 
     @Test
     @DisplayName("PUT /api/auth/me - Actualiza nombres, apellidos, teléfono, distrito y dirección")
@@ -108,8 +99,8 @@ class CuentaIntegracionTest {
 
         Usuario guardado = usuarioRepository.findById(cliente.getId()).orElseThrow();
         assertThat(guardado.getDireccion()).isEqualTo("Av. Grau 123");
-        assertThat(guardado.getEmail()).isEqualTo(cliente.getEmail()); // el correo no se toca aquí
-        assertThat(guardado.getRol()).isEqualTo(RolUsuario.CLIENTE);   // ni el rol
+        assertThat(guardado.getEmail()).isEqualTo(cliente.getEmail());
+        assertThat(guardado.getRol()).isEqualTo(RolUsuario.CLIENTE);
     }
 
     @Test
@@ -150,8 +141,6 @@ class CuentaIntegracionTest {
                         .content("{\"nombre\":\"Ana\",\"apellidos\":\"Torres\",\"telefono\":\"987654321\"}"))
                 .andExpect(status().isUnauthorized());
     }
-
-    // ---------- UPDATE: contraseña ----------
 
     @Test
     @DisplayName("PUT /api/auth/me/contrasena - Con la contraseña actual correcta la cambia (204) y permite entrar con la nueva")
@@ -210,8 +199,6 @@ class CuentaIntegracionTest {
                 .andExpect(jsonPath("$.mensaje").value("La nueva contraseña debe ser distinta a la actual"));
     }
 
-    // ---------- UPDATE: correo ----------
-
     @Test
     @DisplayName("PUT /api/auth/me/email - Cambia el correo, devuelve token nuevo y el token viejo deja de servir")
     void cambiarEmail_Correcto_Retorna200ConTokenNuevo() throws Exception {
@@ -267,8 +254,6 @@ class CuentaIntegracionTest {
                 .isEqualTo(cliente.getEmail());
     }
 
-    // ---------- DELETE ----------
-
     @Test
     @DisplayName("DELETE /api/auth/me - Con la contraseña correcta elimina la cuenta (204), ya no puede entrar y el correo queda libre")
     void eliminarCuenta_Correcta_Retorna204() throws Exception {
@@ -294,7 +279,6 @@ class CuentaIntegracionTest {
         mockMvc.perform(get("/api/auth/me").header("Authorization", bearer(token)))
                 .andExpect(status().isUnauthorized());
 
-        // Puede volver a registrarse con el mismo correo
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nombre\":\"Ana\",\"apellidos\":\"Torres\",\"email\":\"" + email + "\","

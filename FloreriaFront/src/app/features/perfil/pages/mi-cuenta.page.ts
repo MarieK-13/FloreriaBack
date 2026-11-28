@@ -3,12 +3,12 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UserProfile } from '../../../core/models/auth.model';
 import { AccountService } from '../../../core/services/account.service';
+import { BRAND_CONFIG } from '../../../core/config/brand.config';
 import { AuthService } from '../../../core/services/auth.service';
 import { UiIcon } from '../../../shared/components/ui-icon/ui-icon';
 import { DatosPersonales } from '../components/datos-personales';
 import { SeguridadCuenta } from '../components/seguridad-cuenta';
 
-/** "Mi cuenta" (mockup pág. 13): ver y editar los datos, cambiar correo/contraseña y acceso rápido a pedidos. */
 @Component({
   selector: 'app-mi-cuenta-page',
   imports: [RouterLink, UiIcon, DatosPersonales, SeguridadCuenta],
@@ -16,44 +16,63 @@ import { SeguridadCuenta } from '../components/seguridad-cuenta';
     <div class="account-page">
       <header class="account-hero">
         <div class="hero-copy">
-          <span class="hero-kicker">Perfil personal · FloriaSmart</span>
+          <span class="hero-kicker">Tu perfil</span>
           <h1>Mi cuenta</h1>
         </div>
 
         @if (profile(); as current) {
           <div class="hero-highlights" aria-label="Resumen de tu cuenta">
-            <div class="highlight-card">
-              <div class="highlight-icon">
-                <app-ui-icon name="pin" [size]="20" />
+            @if (esPersonal()) {
+              <div class="highlight-card">
+                <div class="highlight-icon"><app-ui-icon name="user" [size]="20" /></div>
+                <div class="highlight-info">
+                  <span class="highlight-label">Tu rol</span>
+                  <strong>{{ rolLegible() }}</strong>
+                  <span>{{ esAdmin() ? 'Acceso completo al panel' : 'Pedidos e inventario' }}</span>
+                </div>
               </div>
-              <div class="highlight-info">
-                <span class="highlight-label">Entrega habitual</span>
-                <strong>{{ current.distrito || 'Sin distrito registrado' }}</strong>
-                <span>{{ current.direccion || 'Completa tu dirección abajo' }}</span>
+              <div class="highlight-card">
+                <div class="highlight-icon"><app-ui-icon name="phone" [size]="20" /></div>
+                <div class="highlight-info">
+                  <span class="highlight-label">Teléfono</span>
+                  <strong>{{ current.telefono || 'Sin teléfono' }}</strong>
+                  <span>Para coordinar con la tienda</span>
+                </div>
               </div>
-            </div>
-
-            <div class="highlight-card">
-              <div class="highlight-icon">
-                <app-ui-icon name="phone" [size]="20" />
+              <a class="highlight-card highlight-accent" routerLink="/admin">
+                <div class="highlight-icon"><app-ui-icon name="grid" [size]="20" /></div>
+                <div class="highlight-info">
+                  <span class="highlight-label">Tu trabajo</span>
+                  <strong>Ir al panel</strong>
+                  <span>{{ esAdmin() ? 'Resumen del negocio' : 'Tablero del taller' }}</span>
+                </div>
+              </a>
+            } @else {
+              <div class="highlight-card">
+                <div class="highlight-icon"><app-ui-icon name="store" [size]="20" /></div>
+                <div class="highlight-info">
+                  <span class="highlight-label">Recojo en tienda</span>
+                  <strong>{{ tienda.nombre }}</strong>
+                  <span>{{ tienda.direccion }}</span>
+                </div>
               </div>
-              <div class="highlight-info">
-                <span class="highlight-label">Contacto de reparto</span>
-                <strong>{{ current.telefono || 'Sin teléfono' }}</strong>
-                <span>Avisos de entrega y dedicatorias</span>
+              <div class="highlight-card">
+                <div class="highlight-icon"><app-ui-icon name="phone" [size]="20" /></div>
+                <div class="highlight-info">
+                  <span class="highlight-label">Teléfono para avisos</span>
+                  <strong>{{ current.telefono || 'Agrega tu teléfono' }}</strong>
+                  <span>Te avisamos cuando tu pedido esté listo</span>
+                </div>
               </div>
-            </div>
-
-            <div class="highlight-card highlight-accent">
-              <div class="highlight-icon">
-                <app-ui-icon name="star" [size]="20" />
+              <div class="highlight-card highlight-accent">
+                <div class="highlight-icon"><app-ui-icon name="cash" [size]="20" /></div>
+                <div class="highlight-info">
+                  <span class="highlight-label">Forma de pago</span>
+                  <strong>Yape o Plin</strong>
+                  <span>Tienes {{ horasParaPagar }} horas para pagar cada pedido</span>
+                </div>
               </div>
-              <div class="highlight-info">
-                <span class="highlight-label">Experiencia floral</span>
-                <strong>Cliente FloriaSmart</strong>
-                <span>Yape, Plin o tarjeta al confirmar</span>
-              </div>
-            </div>
+            }
           </div>
         }
       </header>
@@ -70,7 +89,7 @@ import { SeguridadCuenta } from '../components/seguridad-cuenta';
               <div class="identity">
                 <span class="avatar" aria-hidden="true">{{ initials() }}</span>
                 <div class="identity-text">
-                  <span class="role-badge">{{ current.rol || 'CLIENTE' }}</span>
+                  <span class="role-badge">{{ rolLegible() }}</span>
                   <strong>{{ fullName() }}</strong>
                   <span class="email-text">{{ current.email }}</span>
                 </div>
@@ -100,19 +119,30 @@ import { SeguridadCuenta } from '../components/seguridad-cuenta';
 
                 <div class="sidebar-divider"></div>
 
-                <a routerLink="/mis-pedidos" class="nav-highlight">
-                  <app-ui-icon name="box" [size]="18" />
-                  <span>Mis pedidos</span>
-                  <span class="nav-pill">Historial</span>
-                </a>
-                <a routerLink="/mis-fechas">
-                  <app-ui-icon name="calendar" [size]="18" />
-                  <span>Mis fechas</span>
-                </a>
-                <a routerLink="/favoritos">
-                  <app-ui-icon name="heart" [size]="18" />
-                  <span>Favoritos</span>
-                </a>
+                @if (esPersonal()) {
+                  <a routerLink="/admin" class="nav-highlight">
+                    <app-ui-icon name="grid" [size]="18" />
+                    <span>Ir al panel</span>
+                  </a>
+                } @else {
+                  <a routerLink="/mi-panel">
+                    <app-ui-icon name="grid" [size]="18" />
+                    <span>Mi panel</span>
+                  </a>
+                  <a routerLink="/mis-pedidos" class="nav-highlight">
+                    <app-ui-icon name="box" [size]="18" />
+                    <span>Mis pedidos</span>
+                    <span class="nav-pill">Historial</span>
+                  </a>
+                  <a routerLink="/mis-fechas">
+                    <app-ui-icon name="calendar" [size]="18" />
+                    <span>Mis fechas</span>
+                  </a>
+                  <a routerLink="/favoritos">
+                    <app-ui-icon name="heart" [size]="18" />
+                    <span>Favoritos</span>
+                  </a>
+                }
 
                 <div class="sidebar-divider"></div>
 
@@ -124,21 +154,15 @@ import { SeguridadCuenta } from '../components/seguridad-cuenta';
             </aside>
 
             <div class="account-main">
-              <section class="account-card">
-                <app-datos-personales
-                  id="datos"
-                  [profile]="current"
-                  (profileChange)="profile.set($event)"
-                />
-              </section>
-
-              <section class="account-card">
-                <app-seguridad-cuenta
-                  id="seguridad"
-                  [profile]="current"
-                  (emailChange)="onEmailChange($event)"
-                />
-              </section>
+              @if (section() === 'datos') {
+                <section class="account-card fs-enter">
+                  <app-datos-personales id="datos" [profile]="current" (profileChange)="profile.set($event)" />
+                </section>
+              } @else {
+                <section class="account-card fs-enter">
+                  <app-seguridad-cuenta id="seguridad" [profile]="current" (emailChange)="onEmailChange($event)" />
+                </section>
+              }
             </div>
           </div>
         } @else {
@@ -159,6 +183,13 @@ export class MiCuentaPage implements OnInit {
 
   protected readonly profile = signal<UserProfile | null>(null);
   protected readonly loadError = signal<string | null>(null);
+  protected readonly tienda = BRAND_CONFIG.store;
+  protected readonly horasParaPagar = BRAND_CONFIG.pagos.minutosParaPagar / 60;
+  protected readonly esPersonal = computed(() => this.auth.hasRole('ADMINISTRADOR', 'OPERARIO'));
+  protected readonly esAdmin = computed(() => this.auth.hasRole('ADMINISTRADOR'));
+  protected readonly rolLegible = computed(() =>
+    this.esAdmin() ? 'Administrador' : this.esPersonal() ? 'Operario' : 'Cliente',
+  );
 
   private readonly fragment = toSignal(this.route.fragment, { initialValue: null });
   protected readonly section = computed(() =>

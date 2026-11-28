@@ -15,7 +15,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/banners")
 public class BannerController {
-
     private final BannerService service;
 
     public BannerController(BannerService service) {

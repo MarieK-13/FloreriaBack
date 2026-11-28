@@ -15,7 +15,6 @@ import java.util.UUID;
 
 @Service
 public class BannerServiceImpl implements BannerService {
-
     private final BannerRepository repository;
     private final BannerMapper mapper;
 

@@ -14,7 +14,6 @@ import java.util.UUID;
 @Builder
 @Table(name = "detalle_producto")
 public class DetalleProducto {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;

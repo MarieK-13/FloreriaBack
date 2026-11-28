@@ -7,6 +7,7 @@ import com.sistema.FloreriaBack.service.DetalleProductoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -15,7 +16,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/detalle-productos")
 public class DetalleProductoController {
-
     private final DetalleProductoService service;
 
     public DetalleProductoController(DetalleProductoService service) {
@@ -23,6 +23,7 @@ public class DetalleProductoController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<DetalleProductoResponseDTO> registrar(@Valid @RequestBody DetalleProductoRequestDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.registrar(dto));
     }
@@ -39,12 +40,14 @@ public class DetalleProductoController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public DetalleProductoResponseDTO actualizar(@PathVariable UUID id,
                                                  @Valid @RequestBody DetalleProductoUpdateRequestDTO dto) {
         return service.actualizar(id, dto);
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMINISTRADOR')")
     public ResponseEntity<Void> eliminar(@PathVariable UUID id) {
         service.eliminar(id);
         return ResponseEntity.noContent().build();

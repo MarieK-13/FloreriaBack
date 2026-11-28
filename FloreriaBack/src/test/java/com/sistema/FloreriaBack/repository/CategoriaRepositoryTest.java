@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest
 class CategoriaRepositoryTest {
-
     @Autowired
     private TestEntityManager entityManager;
 

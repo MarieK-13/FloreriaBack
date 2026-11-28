@@ -34,7 +34,6 @@ public class ProductoController {
         return service.filtrarCatalogo(filtro);
     }
 
-    /** Público. Ej: GET /api/productos/buscar?nombre=rosa&precioMax=80 (ambos parámetros opcionales) */
     @GetMapping("/buscar")
     public List<ProductoResponseDTO> buscar(@RequestParam(defaultValue = "") String nombre,
                                             @RequestParam(required = false) BigDecimal precioMax) {

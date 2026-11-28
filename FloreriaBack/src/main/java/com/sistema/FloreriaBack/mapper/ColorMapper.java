@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class ColorMapper {
-
     public Color toEntity(ColorRequestDTO dto) {
         return Color.builder()
                 .nombre(dto.getNombre().trim())

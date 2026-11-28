@@ -9,7 +9,6 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class DetalleProductoRequestDTO {
-
     @NotNull(message = "El producto es obligatorio")
     private UUID productoId;
 

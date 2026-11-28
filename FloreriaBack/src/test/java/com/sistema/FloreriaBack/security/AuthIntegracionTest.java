@@ -22,14 +22,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Pruebas de punta a punta de /api/auth (registro, login y /me) con la base H2 de pruebas.
- * Cada prueba usa un email distinto para no depender del orden de ejecución.
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 class AuthIntegracionTest {
-
     @Autowired
     private MockMvc mockMvc;
 
@@ -67,8 +62,6 @@ class AuthIntegracionTest {
         return String.format("{\"email\":\"%s\",\"contrasena\":\"%s\"}", email, contrasena);
     }
 
-    // ---------- REGISTRO ----------
-
     @Test
     @DisplayName("POST /api/auth/register - Datos válidos crea un CLIENTE y devuelve 201 con token")
     void registro_DatosValidos_Retorna201ConTokenYRolCliente() throws Exception {
@@ -85,10 +78,9 @@ class AuthIntegracionTest {
                 .andExpect(jsonPath("$.rol").value("CLIENTE"))
                 .andReturn();
 
-        // La contraseña se guarda cifrada, nunca en texto plano
         Usuario guardado = usuarioRepository.findByEmail(email).orElseThrow();
         assertThat(guardado.getApellidos()).isEqualTo("Pérez Soto");
-        assertThat(guardado.getTelefono()).isEqualTo("+51987654321"); // sin espacios y con prefijo
+        assertThat(guardado.getTelefono()).isEqualTo("+51987654321");
         assertThat(guardado.getContrasena()).isNotEqualTo("Clave123");
         assertThat(passwordEncoder.matches("Clave123", guardado.getContrasena())).isTrue();
         assertThat(guardado.isActivo()).isTrue();
@@ -192,8 +184,6 @@ class AuthIntegracionTest {
                 .andExpect(jsonPath("$.errores.telefono", notNullValue()));
     }
 
-    // ---------- LOGIN ----------
-
     @Test
     @DisplayName("Registro y luego login con email en mayúsculas y espacios funciona")
     void login_DespuesDeRegistrarse_SinImportarMayusculas_Retorna200() throws Exception {
@@ -251,8 +241,6 @@ class AuthIntegracionTest {
                 .andExpect(jsonPath("$.errores.email", notNullValue()))
                 .andExpect(jsonPath("$.errores.contrasena", notNullValue()));
     }
-
-    // ---------- /me ----------
 
     @Test
     @DisplayName("GET /api/auth/me - Con token devuelve los datos del usuario (con apellidos y teléfono), sin contraseña")

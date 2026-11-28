@@ -26,7 +26,6 @@
   }
 }
 
-/* Breadcrumbs minimalistas */
 .breadcrumbs {
   align-items: center;
   color: var(--color-muted);
@@ -56,7 +55,6 @@
   }
 }
 
-/* Tarjeta principal tipo editorial Pinterest */
 .boutique-card {
   align-items: start;
   background: var(--color-surface);
@@ -69,7 +67,6 @@
   padding: clamp(1.25rem, 2.8vw, 2.25rem);
 }
 
-/* COLUMNA IZQUIERDA: Galería con riel lateral */
 .media-column {
   display: flex;
   flex-direction: column;
@@ -191,7 +188,6 @@
   }
 }
 
-/* Acordeones aesthetic bajo la foto */
 .editorial-accordions {
   border-top: 1px solid var(--color-borpink);
   display: flex;
@@ -269,7 +265,6 @@
   padding: 0.25rem 0.72rem;
 }
 
-/* COLUMNA DERECHA: Curaduría y compra */
 .editorial-column {
   display: flex;
   flex-direction: column;
@@ -328,7 +323,6 @@
   margin: 0 0 0.65rem;
 }
 
-/* Frescura a la izquierda + Precio a la derecha */
 .price-row {
   align-items: center;
   display: flex;
@@ -372,7 +366,6 @@
   margin: 0;
 }
 
-/* Separador botánico sutil */
 .divider-floral {
   align-items: center;
   display: flex;
@@ -408,7 +401,6 @@
     flex-direction: column;
     gap: 0.15rem;
 
-    /* Si hay un texto largo como Materiales, ocupa las 2 columnas */
     &:nth-child(3) {
       grid-column: 1 / -1;
       border-top: 1px solid var(--color-borpink);
@@ -615,7 +607,6 @@
   }
 }
 
-/* Skeleton y Error */
 .skeleton-layout {
   min-height: 460px;
 }

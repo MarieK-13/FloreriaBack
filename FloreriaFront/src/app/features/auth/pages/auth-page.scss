@@ -42,7 +42,6 @@
   }
 }
 
-/* Panel izquierdo botánico */
 .auth-visual-pane {
   align-items: center;
   background: linear-gradient(165deg, var(--color-rose) 0%, var(--color-brand-soft) 100%);
@@ -92,7 +91,6 @@
   max-width: 26ch;
 }
 
-/* Panel derecho: Formulario */
 .auth-form-pane {
   display: flex;
   flex-direction: column;
@@ -130,7 +128,6 @@
   margin: 0;
 }
 
-/* Alertas */
 .auth-alert {
   border-radius: var(--radius-md);
   font-size: 0.84rem;
@@ -151,7 +148,6 @@
   }
 }
 
-/* Formulario y adaptación sobre tu clase base .control */
 .auth-form {
   display: flex;
   flex-direction: column;
@@ -176,8 +172,6 @@
   }
 }
 
-/* Personalización sobre la clase compartida .control */
-/* Estilo unificado de inputs y cajas de contraseña en Auth */
 .auth-form .control,
 .password-box.control {
   background: #fffcfd;
@@ -217,7 +211,6 @@
   padding: 0.65rem 0.95rem;
 }
 
-/* Caja de contraseña con botón Ver / Ocultar */
 .password-box.control {
   align-items: center;
   display: flex;

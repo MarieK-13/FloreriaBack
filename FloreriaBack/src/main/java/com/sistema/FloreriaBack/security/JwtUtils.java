@@ -12,11 +12,9 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
-
 @Component
 public class JwtUtils {
-
-    private static final int LONGITUD_MINIMA_CLAVE = 32; // 256 bits, requerido por HS256
+    private static final int LONGITUD_MINIMA_CLAVE = 32;
 
     private final SecretKey clave;
     private final long expiracionMs;
@@ -31,7 +29,6 @@ public class JwtUtils {
         this.expiracionMs = expiracionMs;
     }
 
-    /** Crea un token con el email como "subject" y el ID y rol como datos adicionales. */
     public String generarToken(UsuarioPrincipal usuario) {
         Date ahora = new Date();
         return Jwts.builder()

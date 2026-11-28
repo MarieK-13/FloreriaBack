@@ -9,7 +9,6 @@ import com.sistema.FloreriaBack.mapper.ProductoMapper;
 import com.sistema.FloreriaBack.model.Campana;
 import com.sistema.FloreriaBack.model.Categoria;
 import com.sistema.FloreriaBack.model.Color;
-import com.sistema.FloreriaBack.model.ComponenteProducto;
 import com.sistema.FloreriaBack.model.Ocasion;
 import com.sistema.FloreriaBack.model.Producto;
 import com.sistema.FloreriaBack.model.enums.Tamano;
@@ -39,7 +38,6 @@ import java.util.stream.Collectors;
 
 @Service
 public class ProductoServiceImpl implements ProductoService {
-
     private static final BigDecimal PRECIO_MAXIMO_POR_DEFECTO = new BigDecimal("99999999.99");
 
     private final ProductoRepository repository;
@@ -79,11 +77,10 @@ public class ProductoServiceImpl implements ProductoService {
     @Transactional
     public ProductoResponseDTO registrar(ProductoRequestDTO dto) {
         validarPack(dto);
-        validarYNormalizarCatalogos(dto);
-
-        Categoria categoria = categoriaRepository.findById(dto.getCategoriaId())
-                .orElseThrow(() -> new ResourceNotFoundException("Categoría no encontrada: " + dto.getCategoriaId()));
-        Producto producto = mapper.toEntity(dto, categoria);
+        Color color = resolverColor(dto.getColor());
+        Set<Ocasion> ocasiones = resolverOcasiones(dto.getOcasiones());
+        Categoria categoria = buscarCategoria(dto.getCategoriaId());
+        Producto producto = mapper.toEntity(dto, categoria, color, ocasiones);
         return mapper.toResponseDTO(repository.save(producto));
     }
 
@@ -145,45 +142,12 @@ public class ProductoServiceImpl implements ProductoService {
     @Transactional
     public ProductoResponseDTO actualizar(UUID id, ProductoRequestDTO dto) {
         validarPack(dto);
-        validarYNormalizarCatalogos(dto);
-
+        Color color = resolverColor(dto.getColor());
+        Set<Ocasion> ocasiones = resolverOcasiones(dto.getOcasiones());
         Producto producto = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado con id: " + id));
-
-        Categoria categoria = categoriaRepository.findById(dto.getCategoriaId())
-                .orElseThrow(
-                        () -> new ResourceNotFoundException("Categoría no encontrada con id: " + dto.getCategoriaId()));
-
-        producto.setNombre(dto.getNombre());
-        producto.setDescripcion(dto.getDescripcion());
-        producto.setPrecio(dto.getPrecio());
-        producto.setPrecioReferencia(dto.getPrecioReferencia());
-        producto.setDescuentoPorcentaje(dto.getDescuentoPorcentaje());
-        producto.setTipo(dto.getTipo() != null ? dto.getTipo() : TipoProducto.PRODUCTO);
-        producto.setDestacado(Boolean.TRUE.equals(dto.getDestacado()));
-        producto.setStock(dto.getStock());
-        producto.setDisponible(dto.getStock() != null && dto.getStock() > 0);
-        producto.setColor(dto.getColor());
-        producto.setTamano(dto.getTamano());
-        producto.setImagenUrl(dto.getImagenUrl());
-        producto.getImagenesGaleria().clear();
-        if (dto.getImagenesGaleria() != null) {
-            producto.getImagenesGaleria().addAll(dto.getImagenesGaleria());
-        }
-        producto.setCategoria(categoria);
-
-        producto.getOcasiones().clear();
-        if (dto.getOcasiones() != null) {
-            producto.getOcasiones().addAll(dto.getOcasiones());
-        }
-
-        producto.setFechaValidez(dto.getFechaValidez());
-        producto.getComponentes().clear();
-        if (dto.getComponentes() != null) {
-            dto.getComponentes().forEach(
-                    c -> producto.getComponentes().add(new ComponenteProducto(c.getCantidad(), c.getDescripcion())));
-        }
-
+        Categoria categoria = buscarCategoria(dto.getCategoriaId());
+        mapper.actualizarEntidad(producto, dto, categoria, color, ocasiones);
         return mapper.toResponseDTO(repository.save(producto));
     }
 
@@ -227,29 +191,34 @@ public class ProductoServiceImpl implements ProductoService {
         }
     }
 
-    private void validarYNormalizarCatalogos(ProductoRequestDTO dto) {
-        if (dto.getColor() != null && !dto.getColor().isBlank()) {
-            String colorBuscado = dto.getColor().trim();
-            Color color = colorRepository.findByNombreIgnoreCase(colorBuscado)
-                    .orElseThrow(() -> new BusinessRuleException("Color no válido: " + colorBuscado));
-            dto.setColor(color.getNombre());
-        } else {
-            dto.setColor(null);
-        }
+    private Categoria buscarCategoria(UUID categoriaId) {
+        return categoriaRepository.findById(categoriaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Categoría no encontrada: " + categoriaId));
+    }
 
-        if (dto.getOcasiones() != null) {
-            Set<String> ocasionesCanonicas = new LinkedHashSet<>();
-            for (String raw : dto.getOcasiones()) {
-                if (raw == null || raw.isBlank()) {
-                    continue;
-                }
-                String ocasionBuscada = raw.trim();
-                Ocasion ocasion = ocasionRepository.findByNombreIgnoreCase(ocasionBuscada)
-                        .orElseThrow(() -> new BusinessRuleException("Ocasión no válida: " + ocasionBuscada));
-                ocasionesCanonicas.add(ocasion.getNombre());
-            }
-            dto.setOcasiones(ocasionesCanonicas);
+    private Color resolverColor(String nombre) {
+        if (nombre == null || nombre.isBlank()) {
+            return null;
         }
+        String buscado = nombre.trim();
+        return colorRepository.findByNombreIgnoreCase(buscado)
+                .orElseThrow(() -> new BusinessRuleException("Color no válido: " + buscado));
+    }
+
+    private Set<Ocasion> resolverOcasiones(Set<String> nombres) {
+        Set<Ocasion> ocasiones = new LinkedHashSet<>();
+        if (nombres == null) {
+            return ocasiones;
+        }
+        for (String nombre : nombres) {
+            if (nombre == null || nombre.isBlank()) {
+                continue;
+            }
+            String buscado = nombre.trim();
+            ocasiones.add(ocasionRepository.findByNombreIgnoreCase(buscado)
+                    .orElseThrow(() -> new BusinessRuleException("Ocasión no válida: " + buscado)));
+        }
+        return ocasiones;
     }
 
     private Tamano parsearTamano(String tamano) {

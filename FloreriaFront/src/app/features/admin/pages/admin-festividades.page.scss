@@ -1,0 +1,278 @@
+@use 'sass:map';
+@use '../../../../styles/abstracts' as *;
+
+.anio {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: $space-2;
+
+  @media (max-width: 899px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: 479px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  &__mes {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 92px;
+    padding: 10px;
+    border: 1px solid var(--color-border);
+    border-radius: $radius-sm;
+    background: #fcfbf9;
+
+    &.is-actual {
+      border-color: var(--color-brand);
+      background: var(--color-brand-soft);
+      box-shadow: inset 0 0 0 1px var(--color-brand);
+    }
+  }
+
+  &__nombre {
+    @include eyebrow;
+
+    .is-actual & {
+      color: var(--color-brand-dark);
+    }
+  }
+
+  &__eventos {
+    display: grid;
+    gap: 4px;
+  }
+
+  &__evento {
+    overflow: hidden;
+    padding: 3px 8px;
+    border: 0;
+    border-left: 3px solid currentColor;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+
+    &:hover {
+      transform: translateX(2px);
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    @each $nombre, $tono in $tonos {
+      &--#{$nombre} {
+        background: map.get($tono, 'fondo');
+        color: map.get($tono, 'texto');
+      }
+    }
+
+    &.is-inactiva {
+      opacity: 0.55;
+      text-decoration: line-through;
+    }
+  }
+}
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: $space-4;
+}
+
+.tarjeta {
+  @include superficie($space-4 $space-5);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  overflow: hidden;
+  border-top: 4px solid var(--tono-solido);
+
+  @each $nombre, $tono in $tonos {
+    &--#{$nombre} {
+      --tono-solido: #{map.get($tono, 'solido')};
+      --tono-fondo: #{map.get($tono, 'fondo')};
+      --tono-texto: #{map.get($tono, 'texto')};
+    }
+  }
+
+  &.is-inactiva {
+    opacity: 0.7;
+  }
+
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: $space-3;
+
+    h3 {
+      margin: 4px 0 2px;
+      font-family: $font-display;
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--color-ink);
+    }
+  }
+
+  &__ocasion {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: $radius-pill;
+    background: var(--tono-fondo);
+    color: var(--tono-texto);
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  &__rango {
+    font-size: 0.8rem;
+    color: var(--color-muted);
+  }
+
+  &__cuenta {
+    display: grid;
+    place-items: center;
+    min-width: 64px;
+    padding: 8px 10px;
+    border-radius: $radius-md;
+    background: var(--tono-fondo);
+    color: var(--tono-texto);
+    text-align: center;
+
+    strong {
+      @include cifra(1.6rem);
+      color: inherit;
+    }
+
+    small {
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+  }
+
+  &__barra {
+    height: 6px;
+    overflow: hidden;
+    border-radius: $radius-pill;
+    background: $track;
+
+    i {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--tono-solido);
+    }
+  }
+
+  &__proxima {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--color-muted);
+
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+
+  &__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      padding: 2px 9px;
+      border: 1px solid var(--color-border);
+      border-radius: $radius-pill;
+      font-size: 0.72rem;
+      color: var(--color-text);
+    }
+  }
+
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: $space-3;
+    border-top: 1px dashed var(--color-border);
+  }
+}
+
+.fecha {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 6px;
+  font-size: 0.85rem;
+
+  > span {
+    grid-column: 1 / -1;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  input,
+  select {
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: $radius-sm;
+    background: #fff;
+  }
+}
+
+.resumen-fecha {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: $radius-sm;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-dark);
+  font-size: 0.8rem;
+}
+
+.items {
+  display: grid;
+  gap: $space-2;
+  justify-items: start;
+
+  &__fila {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+
+    input {
+      flex: 1;
+      min-height: 38px;
+      padding: 8px 12px;
+      border: 1px solid var(--color-border);
+      border-radius: $radius-sm;
+    }
+  }
+}
+
+.publicacion {
+  align-self: end;
+  min-height: 40px;
+}
+
+.lista {
+  display: grid;
+  gap: $space-4;
+  scroll-margin-top: 88px;
+}

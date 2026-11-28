@@ -10,7 +10,6 @@ import java.util.UUID;
 
 @Repository
 public interface FechaImportanteRepository extends JpaRepository<FechaImportante, UUID> {
-
     List<FechaImportante> findByUsuarioIdOrderByFechaAsc(UUID usuarioId);
 
     Optional<FechaImportante> findByIdAndUsuarioId(UUID id, UUID usuarioId);

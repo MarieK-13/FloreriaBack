@@ -16,7 +16,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @PreAuthorize("isAuthenticated()")
 public class FavoritoController {
-
     private final FavoritoService favoritoService;
 
     @GetMapping

@@ -16,7 +16,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
-
     private static final String PREFIJO_BEARER = "Bearer ";
 
     private final JwtUtils jwtUtils;
@@ -31,7 +30,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
-
         String cabecera = request.getHeader("Authorization");
 
         if (cabecera == null || !cabecera.startsWith(PREFIJO_BEARER)) {
@@ -55,7 +53,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
-            // Token inválido, expirado o de un usuario que ya no existe: se sigue como anónimo
             SecurityContextHolder.clearContext();
         }
 

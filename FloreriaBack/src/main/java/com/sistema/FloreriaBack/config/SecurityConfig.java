@@ -34,9 +34,12 @@ import java.util.List;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
-
     private static final String ADMINISTRADOR = "ADMINISTRADOR";
     private static final String OPERARIO = "OPERARIO";
+    private static final String[] CATALOGO = {
+            "/api/productos/**", "/api/categorias/**", "/api/detalle-productos/**",
+            "/api/ocasiones/**", "/api/colores/**", "/api/campanas/**", "/api/banners/**", "/api/festividades/**"
+    };
 
     private final JwtUtils jwtUtils;
     private final UserDetailsService userDetailsService;
@@ -52,7 +55,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(AbstractHttpConfigurer::disable) // API REST con JWT: no usa cookies de sesión
+                .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex
@@ -62,44 +65,17 @@ public class SecurityConfig {
                         .accessDeniedHandler((req, res, e) -> escribirError(res, HttpServletResponse.SC_FORBIDDEN,
                                 "No tiene permisos para realizar esta acción")))
                 .authorizeHttpRequests(auth -> auth
-                        // --- Públicos ---
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/recuperar", "/api/auth/restablecer").permitAll()
                         .requestMatchers("/error").permitAll()
-
-                        // --- Catálogo ---
-                        .requestMatchers(HttpMethod.GET, "/api/productos/stock-bajo")
-                        .hasAnyRole(ADMINISTRADOR, OPERARIO)
-                        .requestMatchers(HttpMethod.GET,
-                                "/api/productos/**", "/api/categorias/**", "/api/detalle-productos/**",
-                                "/api/ocasiones/**", "/api/colores/**", "/api/campanas/**", "/api/banners/**")
-                        .permitAll()
-                        .requestMatchers(
-                                "/api/productos/**", "/api/categorias/**", "/api/detalle-productos/**",
-                                "/api/ocasiones/**", "/api/colores/**", "/api/campanas/**", "/api/banners/**")
-                        .hasRole(ADMINISTRADOR)
-
-                        // --- Usuarios: solo el administrador gestiona cuentas ---
+                        .requestMatchers(HttpMethod.GET, "/api/productos/stock-bajo").hasAnyRole(ADMINISTRADOR, OPERARIO)
+                        .requestMatchers(HttpMethod.GET, CATALOGO).permitAll()
+                        .requestMatchers(CATALOGO).hasRole(ADMINISTRADOR)
                         .requestMatchers("/api/usuarios/**").hasRole(ADMINISTRADOR)
-
-                        // --- Pedidos ---
                         .requestMatchers(HttpMethod.GET, "/api/pedidos/reportes/**").hasRole(ADMINISTRADOR)
                         .requestMatchers(HttpMethod.GET, "/api/pedidos").hasAnyRole(ADMINISTRADOR, OPERARIO)
                         .requestMatchers(HttpMethod.PATCH, "/api/pedidos/*/estado").hasAnyRole(ADMINISTRADOR, OPERARIO)
-                       
-                        // --- Cotizaciones ---
                         .requestMatchers(HttpMethod.GET, "/api/cotizaciones").hasAnyRole(ADMINISTRADOR, OPERARIO)
-
-                        // --- Mis fechas importantes ---
-                        .requestMatchers("/api/mis-fechas/**").authenticated()
-
-                        // --- Favoritos ---
-                        .requestMatchers("/api/favoritos/**").authenticated()
-
-                        // --- Pedidos del cliente ---
-                        .requestMatchers("/api/pedidos/mis-pedidos/**").authenticated()
-
-                        // --- Todo lo demás requiere estar autenticado ---
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtUtils, userDetailsService),
                         UsernamePasswordAuthenticationFilter.class);

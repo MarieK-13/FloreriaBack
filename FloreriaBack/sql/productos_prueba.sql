@@ -1,6 +1,5 @@
--- SOLO para una base de datos local/de pruebas. No ejecutar en produccion.
--- PostgreSQL. Inicia Spring Boot una vez para que Hibernate cree/actualice las tablas.
--- Se puede ejecutar varias veces: actualiza estas categorias y productos de prueba.
+-- Datos de prueba para una base local. Arranca el backend antes para que existan las tablas.
+-- Se puede volver a ejecutar: actualiza los mismos registros.
 
 BEGIN;
 
@@ -12,6 +11,25 @@ VALUES
 ON CONFLICT (nombre) DO UPDATE
 SET descripcion = EXCLUDED.descripcion;
 
+INSERT INTO color (id, nombre, hex)
+VALUES
+    ('83000000-0000-4000-8000-000000000001', 'Rojo', '#C62828'),
+    ('83000000-0000-4000-8000-000000000002', 'Amarillo', '#F9A825'),
+    ('83000000-0000-4000-8000-000000000003', 'Pastel', '#F8BBD0'),
+    ('83000000-0000-4000-8000-000000000004', 'Morado', '#7B1FA2'),
+    ('83000000-0000-4000-8000-000000000005', 'Rosado', '#EC407A'),
+    ('83000000-0000-4000-8000-000000000006', 'Blanco', '#FFFFFF')
+ON CONFLICT (nombre) DO UPDATE
+SET hex = EXCLUDED.hex;
+
+INSERT INTO ocasion (id, nombre)
+VALUES
+    ('84000000-0000-4000-8000-000000000001', 'Aniversario'),
+    ('84000000-0000-4000-8000-000000000002', 'Cumpleanos'),
+    ('84000000-0000-4000-8000-000000000003', 'Agradecimiento'),
+    ('84000000-0000-4000-8000-000000000004', 'Amistad')
+ON CONFLICT (nombre) DO NOTHING;
+
 INSERT INTO producto (
     id,
     nombre,
@@ -19,7 +37,7 @@ INSERT INTO producto (
     precio,
     stock,
     disponible,
-    color,
+    color_id,
     tamano,
     imagen_url,
     categoria_id,
@@ -33,7 +51,7 @@ SELECT
     p.precio,
     p.stock,
     p.stock > 0,
-    p.color,
+    co.id,
     p.tamano,
     p.imagen_url,
     c.id,
@@ -103,19 +121,20 @@ FROM (
         )
 ) AS p(id, nombre, descripcion, precio, stock, color, tamano, imagen_url, categoria_nombre, fecha_validez)
 JOIN categoria c ON c.nombre = p.categoria_nombre
+LEFT JOIN color co ON co.nombre = p.color
 ON CONFLICT (id) DO UPDATE
 SET nombre = EXCLUDED.nombre,
     descripcion = EXCLUDED.descripcion,
     precio = EXCLUDED.precio,
     stock = EXCLUDED.stock,
     disponible = EXCLUDED.disponible,
-    color = EXCLUDED.color,
+    color_id = EXCLUDED.color_id,
     tamano = EXCLUDED.tamano,
     imagen_url = EXCLUDED.imagen_url,
     categoria_id = EXCLUDED.categoria_id,
     fecha_validez = EXCLUDED.fecha_validez;
 
-DELETE FROM producto_ocasiones
+DELETE FROM producto_ocasion
 WHERE producto_id IN (
     '81000000-0000-4000-8000-000000000001',
     '81000000-0000-4000-8000-000000000002',
@@ -124,14 +143,18 @@ WHERE producto_id IN (
     '81000000-0000-4000-8000-000000000005'
 );
 
-INSERT INTO producto_ocasiones (producto_id, ocasion)
-VALUES
-    ('81000000-0000-4000-8000-000000000001', 'Aniversario'),
-    ('81000000-0000-4000-8000-000000000001', 'Cumpleanos'),
-    ('81000000-0000-4000-8000-000000000002', 'Agradecimiento'),
-    ('81000000-0000-4000-8000-000000000003', 'Aniversario'),
-    ('81000000-0000-4000-8000-000000000004', 'Cumpleanos'),
-    ('81000000-0000-4000-8000-000000000005', 'Amistad');
+INSERT INTO producto_ocasion (producto_id, ocasion_id)
+SELECT v.producto_id, o.id
+FROM (
+    VALUES
+        ('81000000-0000-4000-8000-000000000001'::uuid, 'Aniversario'),
+        ('81000000-0000-4000-8000-000000000001'::uuid, 'Cumpleanos'),
+        ('81000000-0000-4000-8000-000000000002'::uuid, 'Agradecimiento'),
+        ('81000000-0000-4000-8000-000000000003'::uuid, 'Aniversario'),
+        ('81000000-0000-4000-8000-000000000004'::uuid, 'Cumpleanos'),
+        ('81000000-0000-4000-8000-000000000005'::uuid, 'Amistad')
+) AS v(producto_id, ocasion_nombre)
+JOIN ocasion o ON o.nombre = v.ocasion_nombre;
 
 DELETE FROM producto_componentes
 WHERE producto_id IN (
@@ -159,7 +182,6 @@ INSERT INTO detalle_producto (
     cuidados,
     duracion_dias,
     materiales,
-    ocasion,
     instrucciones_entrega
 )
 VALUES
@@ -169,7 +191,6 @@ VALUES
         'Cambia el agua cada dos dias y corta los tallos en diagonal.',
         7,
         'Rosas, follaje y papel decorativo',
-        'Aniversarios y cumpleanos',
         'Mantener el ramo en posicion vertical.'
     ),
     (
@@ -178,7 +199,6 @@ VALUES
         'Colocar en agua limpia y lejos del sol directo.',
         8,
         'Girasoles, follaje y papel decorativo',
-        'Agradecimientos y celebraciones',
         'Evitar aplastar los petalos.'
     ),
     (
@@ -187,7 +207,6 @@ VALUES
         'Rociar ligeramente las flores y mantener la caja en un lugar fresco.',
         5,
         'Flores de temporada y caja decorativa',
-        'Aniversarios y regalos especiales',
         'Transportar la caja sobre una superficie plana.'
     ),
     (
@@ -196,7 +215,6 @@ VALUES
         'Regar moderadamente y ubicar con luz indirecta.',
         30,
         'Orquidea y maceta decorativa',
-        'Cumpleanos y agradecimientos',
         'Mantener la maceta vertical.'
     ),
     (
@@ -205,14 +223,12 @@ VALUES
         'Cambia el agua cada dos dias y recorta los tallos.',
         7,
         'Tulipanes y papel decorativo',
-        'Amistad y celebraciones',
         'Mantener el ramo en posicion vertical.'
     )
 ON CONFLICT (producto_id) DO UPDATE
 SET cuidados = EXCLUDED.cuidados,
     duracion_dias = EXCLUDED.duracion_dias,
     materiales = EXCLUDED.materiales,
-    ocasion = EXCLUDED.ocasion,
     instrucciones_entrega = EXCLUDED.instrucciones_entrega;
 
 SELECT p.id, p.nombre, p.precio, p.stock, p.disponible, c.nombre AS categoria

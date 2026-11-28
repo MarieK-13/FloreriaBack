@@ -36,7 +36,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @ExtendWith(MockitoExtension.class)
 class UsuarioControllerTest extends BaseControllerTest{
-
     private MockMvc mockMvc;
 
     @Mock
@@ -52,14 +51,11 @@ class UsuarioControllerTest extends BaseControllerTest{
 
     @BeforeEach
     void setUp() {
-        // Se registra el resolver de @AuthenticationPrincipal porque los endpoints nuevos
-        // reciben al administrador autenticado (MockMvc standalone no lo trae por defecto).
         mockMvc = MockMvcBuilders.standaloneSetup(usuarioController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
 
-        // Simula que hay un ADMINISTRADOR con sesión iniciada (lo que en producción hace el filtro JWT)
         adminId = UUID.randomUUID();
         UsuarioPrincipal admin = new UsuarioPrincipal(adminId, "Admin", "admin@floriasmart.com",
                 "hash", RolUsuario.ADMINISTRADOR, true);
@@ -190,8 +186,6 @@ class UsuarioControllerTest extends BaseControllerTest{
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.contrasena").doesNotExist());
     }
-
-    // ---------- Actualizar y desactivar (Avance 2) ----------
 
     private String crearUpdateJson(String contrasena) {
         return """

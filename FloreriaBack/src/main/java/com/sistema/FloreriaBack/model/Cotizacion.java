@@ -16,12 +16,11 @@ import com.sistema.FloreriaBack.model.enums.EstadoCotizacion;
 
 @Builder
 @EqualsAndHashCode(of = "id")
-@ToString(exclude = "items") 
+@ToString(exclude = "items")
 
 @Entity
 @Table(name = "cotizaciones")
 public class Cotizacion {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -33,7 +32,7 @@ public class Cotizacion {
     private BigDecimal total;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "usuario_id", nullable = false) 
+    @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
     @Column(length = 500)
@@ -44,7 +43,7 @@ public class Cotizacion {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private EstadoCotizacion estado;
-    
+
     @Builder.Default
     @OneToMany(mappedBy = "cotizacion", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ItemCotizacion> items = new ArrayList<>();

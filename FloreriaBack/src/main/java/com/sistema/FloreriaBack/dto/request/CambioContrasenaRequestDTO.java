@@ -6,12 +6,10 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** PUT /api/auth/me/contrasena */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class CambioContrasenaRequestDTO {
-
     @NotBlank(message = "Ingrese su contraseña actual")
     private String contrasenaActual;
 

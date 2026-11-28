@@ -3,13 +3,13 @@ package com.sistema.FloreriaBack.integration;
 import com.sistema.FloreriaBack.dto.request.DetallePedidoRequestDTO;
 import com.sistema.FloreriaBack.dto.request.PedidoRequestDTO;
 import com.sistema.FloreriaBack.dto.response.PedidoResponseDTO;
+import com.sistema.FloreriaBack.exception.BusinessRuleException;
 import com.sistema.FloreriaBack.model.Categoria;
 import com.sistema.FloreriaBack.model.Producto;
 import com.sistema.FloreriaBack.model.Usuario;
 import com.sistema.FloreriaBack.model.enums.EstadoPedido;
 import com.sistema.FloreriaBack.model.enums.RolUsuario;
 import com.sistema.FloreriaBack.repository.CategoriaRepository;
-import com.sistema.FloreriaBack.repository.PedidoRepository;
 import com.sistema.FloreriaBack.repository.ProductoRepository;
 import com.sistema.FloreriaBack.repository.UsuarioRepository;
 import com.sistema.FloreriaBack.service.PedidoService;
@@ -18,6 +18,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -27,8 +28,8 @@ import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @SpringBootTest
+@Import(LimpiezaBaseDatos.class)
 class CancelacionConcurrenteIntegracionTest {
-
     @Autowired
     private PedidoService pedidoService;
 
@@ -42,17 +43,14 @@ class CancelacionConcurrenteIntegracionTest {
     private UsuarioRepository usuarioRepository;
 
     @Autowired
-    private PedidoRepository pedidoRepository;
+    private LimpiezaBaseDatos limpieza;
 
     private Usuario cliente;
     private Producto producto;
 
     @BeforeEach
     void setUp() {
-        pedidoRepository.deleteAll();
-        productoRepository.deleteAll();
-        categoriaRepository.deleteAll();
-        usuarioRepository.deleteAll();
+        limpieza.limpiarPedidosYCatalogo();
 
         String sufijo = UUID.randomUUID().toString().substring(0, 8);
         cliente = usuarioRepository.save(Usuario.builder()
@@ -80,7 +78,9 @@ class CancelacionConcurrenteIntegracionTest {
     private PedidoResponseDTO crearPedidoDe(int cantidad) {
         PedidoRequestDTO request = new PedidoRequestDTO();
         request.setUsuarioId(cliente.getId());
-        request.setDireccionEntrega("Av. Concurrencia 123");
+        request.setFechaRecojo(java.time.LocalDate.now().plusDays(1));
+        request.setFranjaHoraria(com.sistema.FloreriaBack.model.enums.FranjaHoraria.TARDE);
+        request.setNombreRecoge("Cliente de prueba");
         request.setDetalles(List.of(new DetallePedidoRequestDTO(producto.getId(), cantidad)));
         return pedidoService.crear(request);
     }
@@ -99,9 +99,9 @@ class CancelacionConcurrenteIntegracionTest {
             listo.countDown();
             iniciar.await(5, TimeUnit.SECONDS);
             try {
-                pedidoService.cambiarEstado(pedido.getId(), EstadoPedido.CANCELADO);
+                pedidoService.cambiarEstado(pedido.getId(), EstadoPedido.CANCELADO, null, null);
                 return true;
-            } catch (Exception e) {
+            } catch (BusinessRuleException e) {
                 return false;
             }
         };
@@ -133,14 +133,14 @@ class CancelacionConcurrenteIntegracionTest {
         Callable<Boolean> tarea1 = () -> {
             listo.countDown();
             iniciar.await(5, TimeUnit.SECONDS);
-            pedidoService.cambiarEstado(pedido1.getId(), EstadoPedido.CANCELADO);
+            pedidoService.cambiarEstado(pedido1.getId(), EstadoPedido.CANCELADO, null, null);
             return true;
         };
 
         Callable<Boolean> tarea2 = () -> {
             listo.countDown();
             iniciar.await(5, TimeUnit.SECONDS);
-            pedidoService.cambiarEstado(pedido2.getId(), EstadoPedido.CANCELADO);
+            pedidoService.cambiarEstado(pedido2.getId(), EstadoPedido.CANCELADO, null, null);
             return true;
         };
 

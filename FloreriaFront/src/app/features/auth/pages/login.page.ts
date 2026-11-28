@@ -101,17 +101,8 @@ import { FavoritosService } from '../../favoritos/services/favoritos.service';
                 <span>Recordarme</span>
               </label>
 
-              <button type="button" class="link-subtle" (click)="showForgotHelp.update((v) => !v)">
-                ¿Olvidaste tu contraseña?
-              </button>
+              <a class="link-subtle" routerLink="/recuperar-contrasena">¿Olvidaste tu contraseña?</a>
             </div>
-
-            @if (showForgotHelp()) {
-              <p class="auth-alert auth-alert--info" role="status">
-                La recuperación automática aún no está habilitada. Escríbenos por WhatsApp o correo
-                y restablecemos tu acceso enseguida.
-              </p>
-            }
 
             <button class="btn-primary-pill" type="submit" [disabled]="loading()">
               {{ loading() ? 'Ingresando…' : 'Iniciar sesión' }}
@@ -145,7 +136,6 @@ export class LoginPage {
   protected readonly loading = signal(false);
   protected readonly serverError = signal<string | null>(null);
   protected readonly fieldErrors = signal<Record<string, string>>({});
-  protected readonly showForgotHelp = signal(false);
   protected readonly showPassword = signal(false);
 
   protected readonly form = this.fb.group({
@@ -178,7 +168,7 @@ export class LoginPage {
         this.loading.set(false);
         this.favoritos.sincronizarYCargarDesdeBackend();
         const isStaff = response.rol === 'ADMINISTRADOR' || response.rol === 'OPERARIO';
-        const destination = isStaff ? '/admin' : this.redirect;
+        const destination = isStaff ? '/admin' : this.redirect === '/' ? '/mi-panel' : this.redirect;
         void this.router.navigateByUrl(destination);
       },
       error: (error: unknown) => {

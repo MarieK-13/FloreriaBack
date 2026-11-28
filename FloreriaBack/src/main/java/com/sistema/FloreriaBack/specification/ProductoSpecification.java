@@ -1,6 +1,8 @@
 package com.sistema.FloreriaBack.specification;
 
 import com.sistema.FloreriaBack.dto.request.ProductoFiltroDTO;
+import com.sistema.FloreriaBack.model.Color;
+import com.sistema.FloreriaBack.model.Ocasion;
 import com.sistema.FloreriaBack.model.Producto;
 import com.sistema.FloreriaBack.model.enums.Tamano;
 import jakarta.persistence.criteria.Join;
@@ -11,13 +13,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ProductoSpecification {
-
     public static Specification<Producto> conFiltros(ProductoFiltroDTO filtro, Tamano tamanoEnum) {
-
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
-            // Evita duplicados al hacer JOIN con la colección de ocasiones
             if (query != null) {
                 query.distinct(true);
             }
@@ -35,12 +34,13 @@ public class ProductoSpecification {
             }
 
             if (filtro.getOcasion() != null && !filtro.getOcasion().isBlank()) {
-                Join<Producto, String> ocasionesJoin = root.join("ocasiones");
-                predicates.add(cb.equal(cb.lower(ocasionesJoin), filtro.getOcasion().trim().toLowerCase()));
+                Join<Producto, Ocasion> ocasiones = root.join("ocasiones");
+                predicates.add(cb.equal(cb.lower(ocasiones.get("nombre")), filtro.getOcasion().trim().toLowerCase()));
             }
 
             if (filtro.getColor() != null && !filtro.getColor().isBlank()) {
-                predicates.add(cb.equal(cb.lower(root.get("color")), filtro.getColor().trim().toLowerCase()));
+                Join<Producto, Color> color = root.join("color");
+                predicates.add(cb.equal(cb.lower(color.get("nombre")), filtro.getColor().trim().toLowerCase()));
             }
 
             if (tamanoEnum != null) {

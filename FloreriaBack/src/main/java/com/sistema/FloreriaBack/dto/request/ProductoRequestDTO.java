@@ -38,6 +38,9 @@ public class ProductoRequestDTO {
     @Min(value = 0, message = "El stock no puede ser negativo")
     private Integer stock;
 
+    @Min(value = 0, message = "El stock mínimo no puede ser negativo")
+    private Integer stockMinimo;
+
     private String color;
     private Tamano tamano;
     private String imagenUrl;

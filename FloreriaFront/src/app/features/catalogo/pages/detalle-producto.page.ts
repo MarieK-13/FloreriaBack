@@ -44,7 +44,6 @@ import { CatalogService } from '../services/catalog.service';
         </div>
       } @else if (product(); as item) {
         <article class="boutique-card detail-animate-in" aria-labelledby="product-name">
-          <!-- COLUMNA IZQUIERDA: Galería proporcional + Acordeones -->
           <div class="media-column">
             <div class="gallery-stage" [class.has-thumbs]="gallery().length > 1">
               @if (gallery().length > 1) {
@@ -129,7 +128,6 @@ import { CatalogService } from '../services/catalog.service';
             }
           </div>
 
-          <!-- COLUMNA DERECHA: Curaduría, detalles reales y compra -->
           <div class="editorial-column">
             <div class="top-meta">
               <span class="kicker">
@@ -143,7 +141,6 @@ import { CatalogService } from '../services/catalog.service';
 
             <h1 id="product-name">{{ item.name }}</h1>
 
-            <!-- Frescura a la izquierda (texto legible) y Precio a la derecha -->
             <div class="price-row" [class.price-only]="!item.durationDays">
               @if (item.durationDays) {
                 <span class="freshness-note">
@@ -161,7 +158,6 @@ import { CatalogService } from '../services/catalog.service';
               <span></span><i>✿</i><span></span>
             </div>
 
-            <!-- Lista limpia de atributos (Color: ..., Tamaño: ..., etc.) -->
             @if (item.color || item.size || item.materials || item.validUntil) {
               <ul class="specs-list">
                 @if (item.color) {
@@ -191,7 +187,6 @@ import { CatalogService } from '../services/catalog.service';
               </ul>
             }
 
-            <!-- Composición del arreglo con estructura anterior + fondo y título rosa -->
             @if (item.components && item.components.length > 0) {
               <div class="curated-box">
                 <h3 class="curated-title">Composición del arreglo</h3>
@@ -206,7 +201,6 @@ import { CatalogService } from '../services/catalog.service';
               </div>
             }
 
-            <!-- Zona de compra -->
             <div class="purchase-panel">
               <div class="controls-bar">
                 <div class="qty-box" aria-label="Cantidad">

@@ -14,7 +14,6 @@ import static com.sistema.FloreriaBack.util.DatosPersonales.normalizarEmail;
 
 @Component
 public class AdminInitializer implements CommandLineRunner {
-
     private static final Logger log = LoggerFactory.getLogger(AdminInitializer.class);
 
     private final UsuarioRepository usuarioRepository;

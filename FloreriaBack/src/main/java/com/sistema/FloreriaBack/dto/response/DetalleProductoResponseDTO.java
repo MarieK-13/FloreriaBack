@@ -6,7 +6,6 @@ import java.util.UUID;
 @Getter
 @AllArgsConstructor
 public class DetalleProductoResponseDTO {
-
     private UUID id;
     private UUID productoId;
     private String productoNombre;

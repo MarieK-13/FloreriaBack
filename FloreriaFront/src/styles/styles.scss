@@ -2,6 +2,11 @@
 @use 'base/root';
 @use 'base/forms';
 @use 'base/layout';
+@use 'components/motion';
+@use 'components/status';
+@use 'components/ui';
+@use 'components/dashboard';
+@use 'components/panel';
 
 * {
   box-sizing: border-box;

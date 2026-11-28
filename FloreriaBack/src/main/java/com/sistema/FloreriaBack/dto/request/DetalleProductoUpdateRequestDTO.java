@@ -10,7 +10,6 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class DetalleProductoUpdateRequestDTO {
-
     @NotBlank(message = "Los cuidados son obligatorios")
     private String cuidados;
 

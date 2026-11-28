@@ -16,7 +16,6 @@ import java.util.UUID;
 @Entity
 @Table(name = "items_cotizacion")
 public class ItemCotizacion {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -26,14 +25,14 @@ public class ItemCotizacion {
     private Producto producto;
 
     @Column(nullable = false)
-    private String productoNombre; 
+    private String productoNombre;
 
     @Column(nullable = false)
     private Integer cantidad;
 
     @Column(nullable = false)
-    private BigDecimal precioUnitario; 
-    
+    private BigDecimal precioUnitario;
+
     @Column(nullable = false)
     private BigDecimal subtotal;
 

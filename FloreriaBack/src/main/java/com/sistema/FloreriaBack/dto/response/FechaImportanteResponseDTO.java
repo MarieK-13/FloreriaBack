@@ -14,8 +14,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class FechaImportanteResponseDTO {
-
-    private UUID id; 
+    private UUID id;
     private String ocasion;
     private String persona;
     private LocalDate fecha;

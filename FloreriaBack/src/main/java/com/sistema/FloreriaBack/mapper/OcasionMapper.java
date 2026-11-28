@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class OcasionMapper {
-
     public Ocasion toEntity(OcasionRequestDTO dto) {
         return Ocasion.builder()
                 .nombre(dto.getNombre().trim())

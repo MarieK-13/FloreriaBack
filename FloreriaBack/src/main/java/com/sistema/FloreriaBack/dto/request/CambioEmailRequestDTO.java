@@ -7,12 +7,10 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/** PUT /api/auth/me/email. Se pide la contraseña para confirmar que es el dueño de la cuenta. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class CambioEmailRequestDTO {
-
     @NotBlank(message = "El nuevo correo es obligatorio")
     @Email(message = "El formato de email no es válido")
     @Size(max = 150, message = "El email no debe superar 150 caracteres")

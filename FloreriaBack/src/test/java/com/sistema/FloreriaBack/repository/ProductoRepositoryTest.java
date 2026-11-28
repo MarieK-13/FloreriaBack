@@ -1,6 +1,7 @@
 package com.sistema.FloreriaBack.repository;
 
 import com.sistema.FloreriaBack.model.Categoria;
+import com.sistema.FloreriaBack.model.Color;
 import com.sistema.FloreriaBack.model.Producto;
 import com.sistema.FloreriaBack.model.enums.Tamano;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest
 class ProductoRepositoryTest {
-
     @Autowired
     private TestEntityManager entityManager;
 
@@ -25,6 +25,7 @@ class ProductoRepositoryTest {
     private ProductoRepository productoRepository;
 
     private Categoria categoriaBase;
+    private Color colorBase;
 
     @BeforeEach
     void setUp() {
@@ -33,6 +34,8 @@ class ProductoRepositoryTest {
                 .descripcion("Categoría de flores frescas de exportación")
                 .build();
         entityManager.persist(categoriaBase);
+        colorBase = Color.builder().nombre("Rojo").hex("#C0392B").build();
+        entityManager.persist(colorBase);
     }
 
     private Producto crearProducto(String nombre, BigDecimal precio, Integer stock, Boolean disponible) {
@@ -43,7 +46,7 @@ class ProductoRepositoryTest {
                 .stock(stock)
                 .disponible(disponible)
                 .categoria(categoriaBase)
-                .color("Rojo")
+                .color(colorBase)
                 .tamano(Tamano.MEDIANO)
                 .build();
     }

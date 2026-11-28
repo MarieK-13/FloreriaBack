@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class CotizacionMapper {
-
     public CotizacionResponseDTO toResponseDTO(Cotizacion entity) {
         if (entity == null) return null;
 

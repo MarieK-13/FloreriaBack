@@ -148,7 +148,6 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
       </div>
     </section>
 
-    <!-- NOVEDADES: CARRUSEL HORIZONTAL CON FLECHAS -->
     <section class="products-section new-products page-width" aria-labelledby="new-products-title">
       <app-section-heading
         headingId="new-products-title"
@@ -218,7 +217,6 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
 
     <app-campaign-panel />
 
-    <!-- PRODUCTOS DESTACADOS: GRILLA ESTÁTICA DE 4 TARJETAS (SIN BOTÓN EXPLORAR CATÁLOGO) -->
     <section class="products-section page-width" aria-labelledby="products-title">
       <app-section-heading
         headingId="products-title"
@@ -270,12 +268,12 @@ export class HomePage implements OnInit {
   protected readonly products = signal<Product[]>([]);
   protected readonly cartMessage = signal('');
 
-  // Novedades: únicamente paquetes o combos (kind === 'pack'), mostrando los más recientes primero
+  // Solo packs, del más reciente al más antiguo
   protected readonly newProducts = computed(() =>
     this.products().filter((product) => product.kind === 'pack'),
   );
 
-  // Productos destacados: prioridad a marcados como destacado; si aún no hay, muestra productos unitarios
+  // Si nadie marcó destacados, se muestran productos sueltos
   protected readonly featuredProducts = computed(() => {
     const destacados = this.products().filter((product) => product.destacado);
     if (destacados.length > 0) {

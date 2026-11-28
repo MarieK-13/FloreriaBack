@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest
 class UsuarioRepositoryTest {
-
     @Autowired
     private TestEntityManager entityManager;
 

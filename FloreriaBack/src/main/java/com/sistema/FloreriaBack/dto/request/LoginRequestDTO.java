@@ -8,7 +8,6 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 public class LoginRequestDTO {
-
     @NotBlank(message = "El email es obligatorio")
     @Email(message = "El formato de email no es válido")
     private String email;

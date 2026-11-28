@@ -6,7 +6,7 @@ import { ProductCard } from '../../../shared/components/product-card/product-car
 import { UiButton } from '../../../shared/components/ui-button/ui-button';
 import { CatalogService } from '../services/catalog.service';
 
-type SortOption = 'recommended' | 'price-asc' | 'price-desc' | 'name-asc' | 'name-desc';
+type SortOption = 'recommended' | 'newest' | 'price-asc' | 'price-desc' | 'name-asc' | 'name-desc';
 type FilterGroup = 'flowerTypes' | 'colors' | 'sizes' | 'occasions';
 type FilterSection = 'categories' | 'occasions' | 'colors' | 'flowers' | 'sizes' | 'availability' | 'price';
 
@@ -344,6 +344,7 @@ export class CatalogoPage implements OnInit {
   protected readonly products = signal<Product[]>([]);
   protected readonly catalogColors = signal<string[]>([]);
   protected readonly catalogOccasions = signal<string[]>([]);
+  private readonly campaignProductIds = signal<ReadonlySet<string>>(new Set());
   protected readonly isLoading = signal(true);
   protected readonly loadError = signal('');
   protected readonly categoryId = signal('');
@@ -366,6 +367,7 @@ export class CatalogoPage implements OnInit {
   protected readonly sortMenuOpen = signal(false);
   protected readonly sortOptions: { value: SortOption; label: string }[] = [
     { value: 'recommended', label: 'Recomendado' },
+    { value: 'newest', label: 'Más recientes' },
     { value: 'price-asc', label: 'Menor a mayor precio' },
     { value: 'price-desc', label: 'Mayor a menor precio' },
     { value: 'name-asc', label: 'A - Z' },
@@ -403,19 +405,20 @@ export class CatalogoPage implements OnInit {
     ]),
   );
   protected readonly filteredProducts = computed(() => {
-    const search = this.flowerSearch().trim().toLocaleLowerCase('es');
+    const search = normalize(this.flowerSearch());
+    const campaignIds = this.campaignProductIds();
     let result = this.products().filter((product) => {
-      const flowerName = `${product.name} ${product.category}`.toLocaleLowerCase('es');
+      const flowerName = normalize(`${product.name} ${product.category}`);
       const occasionValues = product.occasion
         .split(/[,;|]/)
         .map((value) => value.trim().toLocaleLowerCase('es'));
-      const campaignMatch = /campaña|descuento/i.test(product.description);
+      const campaignMatch = campaignIds.has(product.id) || (product.descuentoPorcentaje ?? 0) > 0;
 
       return (
         (!this.categoryId() || product.categoryId === this.categoryId()) &&
         (!search || flowerName.includes(search)) &&
         (!this.flowerTypesSelected().length ||
-          this.flowerTypesSelected().some((flower) => flowerName.includes(flower.toLocaleLowerCase('es')))) &&
+          this.flowerTypesSelected().some((flower) => flowerName.includes(singular(normalize(flower))))) &&
         (!this.colorsSelected().length || this.colorsSelected().includes(product.color)) &&
         (!this.sizesSelected().length || this.sizesSelected().includes(product.size)) &&
         (!this.occasionsSelected().length ||
@@ -430,6 +433,14 @@ export class CatalogoPage implements OnInit {
     });
 
     switch (this.sortBy()) {
+      case 'recommended':
+        result = [...result].sort(
+          (a, b) => Number(Boolean(b.destacado)) - Number(Boolean(a.destacado)) || byNewest(a, b),
+        );
+        break;
+      case 'newest':
+        result = [...result].sort(byNewest);
+        break;
       case 'price-asc':
         result = [...result].sort((a, b) => a.price - b.price);
         break;
@@ -496,8 +507,10 @@ export class CatalogoPage implements OnInit {
       catalog: this.catalogService.getCatalog(),
       colors: this.catalogService.getColors(),
       occasions: this.catalogService.getOccasions(),
+      campaigns: this.catalogService.getActiveCampaigns(),
     }).subscribe({
-      next: ({ catalog, colors, occasions }) => {
+      next: ({ catalog, colors, occasions, campaigns }) => {
+        this.campaignProductIds.set(new Set(campaigns.flatMap((campaign) => campaign.productoIds)));
         this.categories.set(catalog.categories);
         this.products.set(catalog.products);
         this.catalogColors.set(colors.map((c) => c.nombre));
@@ -630,4 +643,24 @@ export class CatalogoPage implements OnInit {
       a.localeCompare(b, 'es'),
     );
   }
+}
+
+function normalize(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+}
+
+function singular(value: string): string {
+  return value.endsWith('es') && value.length > 4
+    ? value.slice(0, -2)
+    : value.endsWith('s')
+      ? value.slice(0, -1)
+      : value;
+}
+
+function byNewest(a: Product, b: Product): number {
+  return (b.fechaCreacion ?? '').localeCompare(a.fechaCreacion ?? '');
 }
