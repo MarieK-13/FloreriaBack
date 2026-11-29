@@ -14,7 +14,8 @@ INSERT INTO usuarios (
     contrasena,
     rol,
     activo,
-    terminos_aceptados_en
+    terminos_aceptados_en,
+    fecha_registro
 )
 VALUES
     (
@@ -28,6 +29,7 @@ VALUES
         '$2a$10$gxE6KHEWai4WkGwHdhEN7.w9N8DaDjZA6SlrVdKBihLZH4WBmDaGW',
         'CLIENTE',
         TRUE,
+        CURRENT_TIMESTAMP,
         CURRENT_TIMESTAMP
     ),
     (
@@ -41,6 +43,7 @@ VALUES
         '$2a$10$PhzSZjgEd/HQI4/AXOyRk.QA94E/MeeDI7jX1bQR7SWsEDYVd31ii',
         'ADMINISTRADOR',
         TRUE,
+        CURRENT_TIMESTAMP,
         CURRENT_TIMESTAMP
     ),
     (
@@ -54,6 +57,7 @@ VALUES
         '$2a$10$OCYMzDtm1mh7aYju7noAxeZ/pAj6Fx8Bo1zVMDKXdgbhxY1aFYLYa',
         'OPERARIO',
         TRUE,
+        CURRENT_TIMESTAMP,
         CURRENT_TIMESTAMP
     )
 ON CONFLICT (email) DO UPDATE
@@ -65,6 +69,7 @@ SET nombre = EXCLUDED.nombre,
     contrasena = EXCLUDED.contrasena,
     rol = EXCLUDED.rol,
     activo = EXCLUDED.activo,
-    terminos_aceptados_en = EXCLUDED.terminos_aceptados_en;
+    terminos_aceptados_en = EXCLUDED.terminos_aceptados_en,
+    fecha_registro = EXCLUDED.fecha_registro;
 
 COMMIT;
