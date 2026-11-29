@@ -6,11 +6,23 @@
       "name": "Run FloreriaBackApplication",
       "request": "launch",
       "mainClass": "com.sistema.FloreriaBack.FloreriaBackApplication",
+      "envFile": "${workspaceFolder}/FloreriaBack/.env",
       "env": {
+        "DB_URL": "jdbc:postgresql://localhost:5432/floreria_db",
+        "DB_USERNAME": "postgres",
         "DB_PASSWORD": "",
-        "JWT_SECRET": "floriasmart-clave-secreta-de-desarrollo-2026",
-        "ADMIN_EMAIL": "admin@floriasmart.pe",
-        "ADMIN_PASSWORD": "Admin123"
+        "JWT_SECRET": "",
+        "JWT_EXPIRATION_MS": "86400000",
+        "ADMIN_EMAIL": "",
+        "ADMIN_PASSWORD": "",
+        "SPRING_MAIL_HOST": "smtp.resend.com",
+        "SPRING_MAIL_PORT": "465",
+        "SPRING_MAIL_USERNAME": "resend",
+        "SPRING_MAIL_PASSWORD": "",
+        "SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH": "true",
+        "SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE": "false",
+        "SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE": "true",
+        "MAIL_FROM": "onboarding@resend.dev"
       }
     }
   ]
