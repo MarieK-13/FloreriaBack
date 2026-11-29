@@ -1,6 +1,8 @@
+-- Festividades del año para el calendario del panel y los avisos de temporada.
 
 BEGIN;
 
+-- Festividades
 INSERT INTO festividad (id, nombre, ocasion, descripcion, mes_inicio, dia_inicio, mes_fin, dia_fin, activa)
 VALUES
     ('85000000-0000-4000-8000-000000000001', 'San Valentín', 'San Valentín', '15% de descuento en rosas rojas y boxes románticos', 2, 10, 2, 14, true),
@@ -13,18 +15,9 @@ VALUES
     ('85000000-0000-4000-8000-000000000008', 'Bienvenida Primavera', 'Primavera', '15% de descuento en arreglos primaverales', 9, 21, 9, 23, true),
     ('85000000-0000-4000-8000-000000000009', 'Día del Novio', 'Día del Novio', '15% de descuento en arreglos románticos para él', 10, 1, 10, 3, true),
     ('85000000-0000-4000-8000-000000000010', 'Temporada de Graduaciones', 'Graduaciones', '15% de descuento en ramos y bouquets para graduados', 12, 1, 12, 31, true),
-    ('85000000-0000-4000-8000-000000000011', 'Navidad', 'Navidad', '20% en centros de mesa y arreglos navideños', 12, 15, 12, 24, true)
-ON CONFLICT (nombre) DO UPDATE
-SET ocasion = EXCLUDED.ocasion,
-    descripcion = EXCLUDED.descripcion,
-    mes_inicio = EXCLUDED.mes_inicio,
-    dia_inicio = EXCLUDED.dia_inicio,
-    mes_fin = EXCLUDED.mes_fin,
-    dia_fin = EXCLUDED.dia_fin;
+    ('85000000-0000-4000-8000-000000000011', 'Navidad', 'Navidad', '20% en centros de mesa y arreglos navideños', 12, 15, 12, 24, true);
 
-DELETE FROM festividad_items
-WHERE festividad_id IN (SELECT id FROM festividad WHERE nombre IN ('San Valentín', 'Día Internacional de la Mujer', 'Día de las Flores Amarillas', 'Día de la Madre', 'Día del Padre', 'Día del Maestro', 'Día de la Amistad', 'Bienvenida Primavera', 'Día del Novio', 'Temporada de Graduaciones', 'Navidad'));
-
+-- Productos sugeridos de cada festividad
 INSERT INTO festividad_items (festividad_id, orden, item)
 SELECT f.id, v.orden, v.item
 FROM (VALUES
@@ -64,6 +57,7 @@ FROM (VALUES
 ) AS v(nombre, orden, item)
 JOIN festividad f ON f.nombre = v.nombre;
 
+-- Ocasión de cada festividad (las que ya están en 02_catalogo.sql se saltan)
 INSERT INTO ocasion (id, nombre)
 SELECT gen_random_uuid(), f.ocasion
 FROM festividad f
