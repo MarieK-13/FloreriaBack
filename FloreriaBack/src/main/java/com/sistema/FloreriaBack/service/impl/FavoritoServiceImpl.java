@@ -9,7 +9,9 @@ import com.sistema.FloreriaBack.model.Usuario;
 import com.sistema.FloreriaBack.repository.FavoritoRepository;
 import com.sistema.FloreriaBack.repository.ProductoRepository;
 import com.sistema.FloreriaBack.repository.UsuarioRepository;
+import com.sistema.FloreriaBack.service.CalculadoraPrecios;
 import com.sistema.FloreriaBack.service.FavoritoService;
+import com.sistema.FloreriaBack.service.PreciosVigentes;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +27,7 @@ public class FavoritoServiceImpl implements FavoritoService {
     private final UsuarioRepository usuarioRepository;
     private final ProductoRepository productoRepository;
     private final ProductoMapper productoMapper;
+    private final CalculadoraPrecios calculadoraPrecios;
 
     private Usuario obtenerUsuarioPorEmail(String email) {
         return usuarioRepository.findByEmailIgnoreCase(email)
@@ -35,9 +38,10 @@ public class FavoritoServiceImpl implements FavoritoService {
     @Transactional(readOnly = true)
     public List<ProductoResponseDTO> listarMisFavoritos(String email) {
         Usuario usuario = obtenerUsuarioPorEmail(email);
+        PreciosVigentes precios = calculadoraPrecios.vigentes();
         return favoritoRepository.findAllByUsuarioIdWithProducto(usuario.getId())
                 .stream()
-                .map(favorito -> productoMapper.toResponseDTO(favorito.getProducto()))
+                .map(favorito -> productoMapper.toResponseDTO(favorito.getProducto(), precios.descuentoDe(favorito.getProducto())))
                 .toList();
     }
 

@@ -7,6 +7,7 @@ import com.sistema.FloreriaBack.dto.response.PedidoResponseDTO;
 import com.sistema.FloreriaBack.exception.BusinessRuleException;
 import com.sistema.FloreriaBack.exception.ResourceNotFoundException;
 import com.sistema.FloreriaBack.mapper.PedidoMapper;
+import com.sistema.FloreriaBack.model.Campana;
 import com.sistema.FloreriaBack.model.DetallePedido;
 import com.sistema.FloreriaBack.model.Pedido;
 import com.sistema.FloreriaBack.model.Producto;
@@ -14,11 +15,13 @@ import com.sistema.FloreriaBack.model.Usuario;
 import com.sistema.FloreriaBack.model.enums.EstadoPedido;
 import com.sistema.FloreriaBack.model.enums.FranjaHoraria;
 import com.sistema.FloreriaBack.model.enums.MetodoPago;
+import com.sistema.FloreriaBack.repository.CampanaRepository;
 import com.sistema.FloreriaBack.repository.PedidoHistorialRepository;
 import com.sistema.FloreriaBack.repository.PedidoRepository;
 import com.sistema.FloreriaBack.repository.ProductoRepository;
 import com.sistema.FloreriaBack.repository.UsuarioRepository;
 import com.sistema.FloreriaBack.service.impl.PedidoServiceImpl;
+import com.sistema.FloreriaBack.util.FechasPrueba;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,11 +31,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -55,6 +61,8 @@ class PedidoServiceTest {
     private NotificacionService notificacionService;
     @Mock
     private InventarioService inventarioService;
+    @Mock
+    private CampanaRepository campanaRepository;
 
     private PedidoServiceImpl pedidoService;
     private Usuario usuario;
@@ -68,7 +76,8 @@ class PedidoServiceTest {
     @BeforeEach
     void setUp() {
         pedidoService = new PedidoServiceImpl(pedidoRepository, usuarioRepository, productoRepository,
-                historialRepository, notificacionService, inventarioService, new PedidoMapper(), 120, 1);
+                historialRepository, notificacionService, inventarioService, new PedidoMapper(),
+                new CalculadoraPrecios(campanaRepository), 120, 1);
 
         pedidoId = UUID.randomUUID();
         usuarioId = UUID.randomUUID();
@@ -86,7 +95,7 @@ class PedidoServiceTest {
 
         requestDTO = new PedidoRequestDTO();
         requestDTO.setUsuarioId(usuarioId);
-        requestDTO.setFechaRecojo(LocalDate.now().plusDays(1));
+        requestDTO.setFechaRecojo(FechasPrueba.proximoDiaHabil());
         requestDTO.setFranjaHoraria(FranjaHoraria.TARDE);
         requestDTO.setNombreRecoge("Carlos Mendoza");
         requestDTO.setMensajeTarjeta("Feliz cumpleaños");
@@ -106,7 +115,7 @@ class PedidoServiceTest {
                 .fechaPedido(LocalDateTime.now())
                 .usuario(usuario)
                 .direccionEntrega("Recojo en tienda")
-                .fechaRecojo(LocalDate.now().plusDays(1))
+                .fechaRecojo(FechasPrueba.proximoDiaHabil())
                 .estado(EstadoPedido.PENDIENTE_PAGO)
                 .expiraEn(LocalDateTime.now().plusHours(2))
                 .total(new BigDecimal("60.00"))
@@ -144,6 +153,22 @@ class PedidoServiceTest {
     }
 
     @Test
+    @DisplayName("Crear: cobra el descuento más alto entre el del producto y el de una campaña activa")
+    void crear_ConDescuento_CobraPrecioRebajado() {
+        producto.setDescuentoPorcentaje(10);
+        Campana campana = Campana.builder().descuentoPorcentaje(20).productos(Set.of(producto)).build();
+        when(campanaRepository.buscarActivas(any(LocalDate.class))).thenReturn(List.of(campana));
+        when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
+        when(productoRepository.buscarPorIdParaActualizar(productoId)).thenReturn(Optional.of(producto));
+        when(pedidoRepository.save(any(Pedido.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PedidoResponseDTO resultado = pedidoService.crear(requestDTO);
+
+        assertEquals(0, new BigDecimal("24.00").compareTo(resultado.getDetalles().get(0).getPrecioUnitario()));
+        assertEquals(0, new BigDecimal("48.00").compareTo(resultado.getTotal()));
+    }
+
+    @Test
     @DisplayName("Crear: productos repetidos se suman en una sola línea")
     void crear_ProductoRepetido_UneLineas() {
         requestDTO.setDetalles(List.of(new DetallePedidoRequestDTO(productoId, 2), new DetallePedidoRequestDTO(productoId, 3)));
@@ -162,6 +187,16 @@ class PedidoServiceTest {
     @DisplayName("Crear: fecha de recojo pasada lanza BusinessRuleException")
     void crear_FechaPasada_LanzaExcepcion() {
         requestDTO.setFechaRecojo(LocalDate.now().minusDays(1));
+        when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
+
+        assertThrows(BusinessRuleException.class, () -> pedidoService.crear(requestDTO));
+        verify(pedidoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Crear: un domingo lanza BusinessRuleException porque la tienda no atiende")
+    void crear_Domingo_LanzaExcepcion() {
+        requestDTO.setFechaRecojo(LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.SUNDAY)));
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
 
         assertThrows(BusinessRuleException.class, () -> pedidoService.crear(requestDTO));
@@ -236,7 +271,7 @@ class PedidoServiceTest {
         assertNull(listo.getCodigoRecojo(), "El personal no debe ver el código de recojo");
         assertNotNull(pedido.getCodigoRecojo());
         assertEquals(6, pedido.getCodigoRecojo().length());
-        assertEquals(LocalDate.now().plusDays(2), pedido.getLimiteRecojo());
+        assertEquals(pedido.getFechaRecojo().plusDays(1), pedido.getLimiteRecojo());
 
         assertThrows(BusinessRuleException.class,
                 () -> pedidoService.cambiarEstado(pedidoId, EstadoPedido.ENTREGADO, "XXXXXX", null));

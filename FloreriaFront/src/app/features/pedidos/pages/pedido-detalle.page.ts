@@ -1,6 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BRAND_CONFIG } from '../../../core/config/brand.config';
 import { mensajeDeError, traducirError } from '../../../core/errors/app-error';
@@ -231,8 +232,15 @@ export class PedidoDetallePage implements OnInit {
   protected readonly cuentaRegresiva = computed(() => formatearDuracion(this.minutosRestantes() * 60000));
 
   ngOnInit(): void {
-    this.esNuevo.set(this.route.snapshot.queryParamMap.has('nuevo'));
-    this.cargar();
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.pedido.set(null);
+      this.historial.set([]);
+      this.confirmarCancelacion.set(false);
+      this.errorPago.set(null);
+      this.pagoForm.reset({ metodoPago: 'YAPE', numeroOperacion: '' });
+      this.esNuevo.set(this.route.snapshot.queryParamMap.has('nuevo'));
+      this.cargar();
+    });
     const reloj = setInterval(() => this.ahora.set(Date.now()), 1000);
     const seguimiento = setInterval(() => {
       const estado = this.pedido()?.estado;
@@ -248,11 +256,15 @@ export class PedidoDetallePage implements OnInit {
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) return;
     if (mostrarCarga) this.error.set(null);
+    const sigueAbierto = () => this.route.snapshot.paramMap.get('id') === id;
     this.pedidosService.buscar(id).subscribe({
-      next: (p) => this.pedido.set(p),
-      error: (err) => this.error.set(mensajeDeError(err)),
+      next: (p) => sigueAbierto() && this.pedido.set(p),
+      error: (err) => sigueAbierto() && this.error.set(mensajeDeError(err)),
     });
-    this.pedidosService.historial(id).subscribe({ next: (h) => this.historial.set(h), error: () => undefined });
+    this.pedidosService.historial(id).subscribe({
+      next: (h) => sigueAbierto() && this.historial.set(h),
+      error: () => undefined,
+    });
   }
 
   protected informarPago(p: Pedido): void {

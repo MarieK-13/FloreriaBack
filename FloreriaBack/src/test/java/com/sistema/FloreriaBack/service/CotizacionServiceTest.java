@@ -37,6 +37,9 @@ class CotizacionServiceTest {
     @Mock
     private ProductoRepository productoRepository;
 
+    @Mock
+    private CampanaRepository campanaRepository;
+
     private CotizacionMapper cotizacionMapper;
 
     private CotizacionServiceImpl cotizacionService;
@@ -51,7 +54,8 @@ class CotizacionServiceTest {
     void setUp() {
         cotizacionMapper = new CotizacionMapper();
         cotizacionService = new CotizacionServiceImpl(
-                cotizacionRepository, usuarioRepository, productoRepository, cotizacionMapper);
+                cotizacionRepository, usuarioRepository, productoRepository, cotizacionMapper,
+                new CalculadoraPrecios(campanaRepository));
 
         usuarioId = UUID.randomUUID();
         productoId = UUID.randomUUID();

@@ -27,6 +27,12 @@ export class AuthService {
   readonly user = computed<SessionUser | null>(() => this.session()?.user ?? null);
   readonly isLoggedIn = computed(() => this.session() !== null);
 
+  private vencimiento?: ReturnType<typeof setTimeout>;
+
+  constructor() {
+    this.programarVencimiento();
+  }
+
   login(credentials: LoginRequest, remember = true): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(
@@ -58,6 +64,7 @@ export class AuthService {
   }
 
   logout(redirectTo: string | null = '/'): void {
+    clearTimeout(this.vencimiento);
     this.session.set(null);
     this.removeStoredSession();
     if (redirectTo !== null) {
@@ -67,15 +74,12 @@ export class AuthService {
 
   getToken(): string | null {
     const current = this.session();
-    if (!current) {
-      return null;
-    }
-    if (Date.now() >= current.expiresAt) {
-      this.logout(null);
+    if (!current || Date.now() >= current.expiresAt) {
       return null;
     }
     return current.token;
   }
+
 
   replaceSession(response: AuthResponse): void {
     this.startSession(response, this.remember);
@@ -139,6 +143,21 @@ export class AuthService {
     };
     this.session.set(session);
     this.writeStoredSession(session, remember);
+    this.programarVencimiento();
+  }
+
+  private programarVencimiento(): void {
+    clearTimeout(this.vencimiento);
+    const current = this.session();
+    if (!current) {
+      return;
+    }
+    const restante = current.expiresAt - Date.now();
+    if (restante <= 0) {
+      this.logout(null);
+      return;
+    }
+    this.vencimiento = setTimeout(() => this.logout(null), restante);
   }
 
   private readStoredSession(): StoredSession | null {

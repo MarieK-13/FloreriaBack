@@ -93,7 +93,8 @@ class ProductoServiceTest {
                 favoritoRepository,
                 colorRepository,
                 ocasionRepository,
-                campanaRepository
+                campanaRepository,
+                new CalculadoraPrecios(campanaRepository)
         );
 
         productoId = UUID.randomUUID();
@@ -228,6 +229,22 @@ class ProductoServiceTest {
         verify(productoRepository, times(1)).findById(productoId);
         verify(categoriaRepository, times(1)).findById(categoriaId);
         verify(productoRepository, times(1)).save(any(Producto.class));
+    }
+
+    @Test
+    @DisplayName("Actualizar: el stock no cambia, solo se mueve desde Inventario")
+    void actualizar_NoPisaElStock() {
+        producto.setStock(7);
+        requestDTO.setStock(50);
+
+        when(productoRepository.findById(productoId)).thenReturn(Optional.of(producto));
+        when(categoriaRepository.findById(categoriaId)).thenReturn(Optional.of(categoria));
+        when(productoRepository.save(any(Producto.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ProductoResponseDTO resultado = productoService.actualizar(productoId, requestDTO);
+
+        assertEquals(7, producto.getStock().intValue());
+        assertEquals(7, resultado.getStock().intValue());
     }
 
     @Test

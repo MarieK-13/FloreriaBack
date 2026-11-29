@@ -29,3 +29,36 @@
   height: 96px;
   border-radius: $radius-md;
 }
+
+.fs-componentes {
+  display: grid;
+  gap: $space-2;
+  justify-items: start;
+
+  &__vacio {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+  }
+}
+
+.fs-componente {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: $space-2;
+  width: 100%;
+
+  input {
+    min-width: 0;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid var(--color-border);
+    border-radius: $radius-sm;
+    font: inherit;
+    background: var(--color-surface);
+
+    &.ng-invalid.ng-touched {
+      border-color: tono(danger, solido);
+    }
+  }
+}

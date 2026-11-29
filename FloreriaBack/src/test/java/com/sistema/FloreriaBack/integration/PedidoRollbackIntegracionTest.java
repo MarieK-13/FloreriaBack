@@ -12,6 +12,7 @@ import com.sistema.FloreriaBack.repository.CategoriaRepository;
 import com.sistema.FloreriaBack.repository.ProductoRepository;
 import com.sistema.FloreriaBack.repository.UsuarioRepository;
 import com.sistema.FloreriaBack.service.PedidoService;
+import com.sistema.FloreriaBack.util.FechasPrueba;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -75,7 +76,7 @@ class PedidoRollbackIntegracionTest {
 
                 PedidoRequestDTO requestDTO = new PedidoRequestDTO();
                 requestDTO.setUsuarioId(cliente.getId());
-                requestDTO.setFechaRecojo(java.time.LocalDate.now().plusDays(1));
+                requestDTO.setFechaRecojo(FechasPrueba.proximoDiaHabil());
                 requestDTO.setFranjaHoraria(com.sistema.FloreriaBack.model.enums.FranjaHoraria.TARDE);
                 requestDTO.setNombreRecoge("Cliente de prueba");
                 requestDTO.setDetalles(List.of(

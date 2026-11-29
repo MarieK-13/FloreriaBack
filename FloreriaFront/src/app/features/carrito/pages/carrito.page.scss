@@ -100,6 +100,11 @@
   .unit {
     font-size: 0.82rem;
     color: var(--color-muted);
+
+    del {
+      margin-right: 0.25rem;
+      opacity: 0.75;
+    }
   }
 }
 

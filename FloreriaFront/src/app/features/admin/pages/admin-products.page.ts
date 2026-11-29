@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
@@ -14,11 +14,13 @@ import {
   adminApiErrorMessage,
   AdminDataService,
   CategoriaAdmin,
+  ComponenteProductoAdmin,
   ProductoAdmin,
   ProductoAdminPayload,
 } from '../services/admin-data.service';
 
 type EstadoStock = 'TODOS' | 'DISPONIBLE' | 'BAJO' | 'AGOTADO';
+type ComponenteForm = FormGroup<{ cantidad: FormControl<number>; descripcion: FormControl<string> }>;
 
 const POR_PAGINA = 8;
 const STOCK_MINIMO_DEFECTO = 5;
@@ -260,7 +262,9 @@ const TAMANOS: { valor: TamanoProducto; etiqueta: string }[] = [
             <label class="fs-field">
               <span>Stock *</span>
               <input type="number" formControlName="stock" name="stock" min="0" step="1" />
-              @if (invalido('stock')) {
+              @if (editando()) {
+                <small>Para cambiarlo usa Inventario, así queda registrado.</small>
+              } @else if (invalido('stock')) {
                 <small class="fs-field-error">No puede ser negativo.</small>
               }
             </label>
@@ -281,9 +285,32 @@ const TAMANOS: { valor: TamanoProducto; etiqueta: string }[] = [
             <label class="fs-field">
               <span>Descuento (%)</span>
               <input type="number" formControlName="descuentoPorcentaje" name="descuentoPorcentaje" min="0" max="100" />
+              <small>Se descuenta al cobrar. Si el producto está en una campaña, se aplica el mayor.</small>
             </label>
           </div>
         </fieldset>
+
+        @if (form.controls.tipo.value === 'PACK') {
+          <fieldset class="fs-form-section">
+            <legend>Contenido del pack</legend>
+            <div class="fs-componentes">
+              @for (grupo of componentes.controls; track grupo; let i = $index) {
+                <div class="fs-componente" [formGroup]="grupo">
+                  <input type="number" formControlName="cantidad" min="1" step="1" [attr.aria-label]="'Cantidad del componente ' + (i + 1)" />
+                  <input type="text" formControlName="descripcion" maxlength="150" placeholder="Ej. Rosas rojas" [attr.aria-label]="'Descripción del componente ' + (i + 1)" />
+                  <button type="button" class="fs-icon-btn" (click)="quitarComponente(i)" [attr.aria-label]="'Quitar componente ' + (i + 1)">
+                    <app-ui-icon name="trash" />
+                  </button>
+                </div>
+              } @empty {
+                <p class="fs-componentes__vacio">Agrega lo que incluye el pack, por ejemplo 12 rosas rojas o 1 caja de chocolates.</p>
+              }
+              <button type="button" class="fs-btn fs-btn--ghost fs-btn--sm" (click)="agregarComponente()">
+                <app-ui-icon name="plus" /> Agregar componente
+              </button>
+            </div>
+          </fieldset>
+        }
 
         <fieldset class="fs-form-section">
           <legend>Características</legend>
@@ -431,6 +458,8 @@ export class AdminProductsPage {
     destacado: [false],
   });
 
+  protected readonly componentes = this.fb.array<ComponenteForm>([]);
+
   private readonly precioForm = signal({ precio: 1, referencia: null as number | null });
   protected readonly ahorro = computed(() => {
     const { precio, referencia } = this.precioForm();
@@ -469,6 +498,8 @@ export class AdminProductsPage {
   protected nuevo(): void {
     this.editando.set(null);
     this.form.reset();
+    this.form.controls.stock.enable();
+    this.componentes.clear();
     this.ocasionesElegidas.set([]);
     this.abrirModal();
   }
@@ -490,6 +521,9 @@ export class AdminProductsPage {
       imagenUrl: p.imagenUrl ?? '',
       destacado: Boolean(p.destacado),
     });
+    this.form.controls.stock.disable();
+    this.componentes.clear();
+    (p.componentes ?? []).forEach((c) => this.agregarComponente(c));
     this.ocasionesElegidas.set([...(p.ocasiones ?? [])]);
     this.abrirModal();
   }
@@ -514,9 +548,28 @@ export class AdminProductsPage {
     );
   }
 
+  protected agregarComponente(c: ComponenteProductoAdmin = { cantidad: 1, descripcion: '' }): void {
+    this.componentes.push(
+      this.fb.group({
+        cantidad: [c.cantidad, [Validators.required, Validators.min(1)]],
+        descripcion: [c.descripcion, [Validators.required, Validators.maxLength(150)]],
+      }),
+    );
+  }
+
+  protected quitarComponente(indice: number): void {
+    this.componentes.removeAt(indice);
+  }
+
   protected guardar(): void {
-    if (this.form.invalid) {
+    const esPack = this.form.controls.tipo.value === 'PACK';
+    if (this.form.invalid || (esPack && this.componentes.invalid)) {
       this.form.markAllAsTouched();
+      this.componentes.markAllAsTouched();
+      return;
+    }
+    if (esPack && !this.componentes.length) {
+      this.mensajeError.set('Agrega al menos un componente al pack.');
       return;
     }
     const actual = this.editando();
@@ -635,7 +688,9 @@ export class AdminProductsPage {
       destacado: v.destacado,
       ocasiones: this.ocasionesElegidas(),
       imagenesGaleria: actual?.imagenesGaleria ?? [],
-      componentes: actual?.componentes ?? [],
+      componentes: v.tipo === 'PACK'
+        ? this.componentes.getRawValue().map((c) => ({ cantidad: c.cantidad, descripcion: c.descripcion.trim() }))
+        : [],
       fechaValidez: actual?.fechaValidez ?? null,
     };
   }

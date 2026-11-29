@@ -120,6 +120,13 @@ export class CarritoService {
     return this.itemsSignal().map((item) => ({ productoId: item.producto.id, cantidad: item.cantidad }));
   }
 
+  actualizarProductos(vigentes: Product[]): void {
+    const porId = new Map(vigentes.map((p) => [p.id, p]));
+    const items = this.itemsSignal();
+    if (!items.some((i) => porId.has(i.producto.id))) return;
+    this.guardarEstado(items.map((i) => ({ ...i, producto: porId.get(i.producto.id) ?? i.producto })));
+  }
+
   private guardarEstado(items: CarritoItem[]): void {
     this.itemsSignal.set(items);
     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(items));

@@ -1,5 +1,6 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { BRAND_CONFIG } from '../../../core/config/brand.config';
@@ -8,6 +9,8 @@ import { AccountService } from '../../../core/services/account.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { PedidosService } from '../../../core/services/pedidos.service';
 import { FRANJA_INFO, FranjaHoraria } from '../../../shared/models/pedido.model';
+import { fechaIsoLocal } from '../../../shared/utils/tiempo';
+import { CatalogService } from '../../catalogo/services/catalog.service';
 import { CarritoService } from '../services/carrito.service';
 
 interface OpcionFecha {
@@ -54,7 +57,12 @@ const CELULAR_PERU = /^(\+?51)?[\s-]*9([\s-]*\d){8}$/;
                 <div class="item-info">
                   <small>{{ item.producto.category }}</small>
                   <h3>{{ item.producto.name }}</h3>
-                  <span class="unit">{{ item.producto.price | currency: 'PEN' : 'S/ ' }} c/u</span>
+                  <span class="unit">
+                    @if (item.producto.precioOriginal; as antes) {
+                      <del>{{ antes | currency: 'PEN' : 'S/ ' }}</del>
+                    }
+                    {{ item.producto.price | currency: 'PEN' : 'S/ ' }} c/u
+                  </span>
                 </div>
                 <div class="qty" role="group" [attr.aria-label]="'Cantidad de ' + item.producto.name">
                   <button type="button" aria-label="Disminuir" (click)="carrito.actualizarCantidad(item.producto.id, item.cantidad - 1)">−</button>
@@ -100,7 +108,7 @@ const CELULAR_PERU = /^(\+?51)?[\s-]*9([\s-]*\d){8}$/;
                   <label class="fs-field">
                     <span>Horario</span>
                     <select formControlName="franjaHoraria">
-                      @for (franja of franjas; track franja.valor) {
+                      @for (franja of franjas(); track franja.valor) {
                         <option [value]="franja.valor">{{ franja.etiqueta }} · {{ franja.horario }}</option>
                       }
                     </select>
@@ -150,15 +158,12 @@ export class CarritoPage implements OnInit {
   private readonly pedidos = inject(PedidosService);
   private readonly account = inject(AccountService);
   private readonly router = inject(Router);
+  private readonly catalogo = inject(CatalogService);
 
   protected readonly store = BRAND_CONFIG.store;
   protected readonly horasParaPagar = BRAND_CONFIG.pagos.minutosParaPagar / 60;
   protected readonly diasParaRecoger = BRAND_CONFIG.pagos.diasParaRecoger;
   protected readonly fechas = proximasFechas(7);
-  protected readonly franjas = (Object.keys(FRANJA_INFO) as FranjaHoraria[]).map((valor) => ({
-    valor,
-    ...FRANJA_INFO[valor],
-  }));
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     nombreRecoge: ['', [Validators.required, Validators.maxLength(100)]],
@@ -169,11 +174,32 @@ export class CarritoPage implements OnInit {
     aceptaTerminos: [false, Validators.requiredTrue],
   });
 
+  private readonly fechaElegida = toSignal(this.form.controls.fechaRecojo.valueChanges, {
+    initialValue: this.form.controls.fechaRecojo.value,
+  });
+  protected readonly franjas = computed(() => franjasDisponibles(this.fechaElegida()));
+
   protected readonly enviando = signal(false);
   protected readonly errorGeneral = signal<string | null>(null);
   private readonly erroresServidor = signal<Record<string, string>>({});
 
+  constructor() {
+    effect(() => {
+      const disponibles = this.franjas();
+      const control = this.form.controls.franjaHoraria;
+      if (disponibles.length && !disponibles.some((f) => f.valor === control.value)) {
+        control.setValue(disponibles[0].valor);
+      }
+    });
+  }
+
   ngOnInit(): void {
+    if (this.carrito.items().length) {
+      this.catalogo.getCatalog().subscribe({
+        next: ({ products }) => this.carrito.actualizarProductos(products),
+        error: () => undefined,
+      });
+    }
     if (this.auth.isLoggedIn()) {
       this.account.getProfile().subscribe({
         next: (perfil) => {
@@ -229,15 +255,31 @@ export class CarritoPage implements OnInit {
   }
 }
 
+const DIAS_ABIERTOS: readonly number[] = BRAND_CONFIG.store.diasAbiertos;
+
+function franjaVigente(franja: FranjaHoraria, fechaIso: string, ahora = new Date()): boolean {
+  if (fechaIso !== fechaIsoLocal(ahora)) return true;
+  const [hora, minuto] = FRANJA_INFO[franja].fin.split(':').map(Number);
+  return ahora.getHours() * 60 + ahora.getMinutes() < hora * 60 + minuto;
+}
+
+function franjasDisponibles(fechaIso: string) {
+  return (Object.keys(FRANJA_INFO) as FranjaHoraria[])
+    .filter((valor) => franjaVigente(valor, fechaIso))
+    .map((valor) => ({ valor, ...FRANJA_INFO[valor] }));
+}
+
 function proximasFechas(cantidad: number): OpcionFecha[] {
   const formato = new Intl.DateTimeFormat('es-PE', { weekday: 'short', day: 'numeric', month: 'short' });
-  return Array.from({ length: cantidad }, (_, i) => {
-    const fecha = new Date();
-    fecha.setDate(fecha.getDate() + i);
-    const valor = [fecha.getFullYear(), fecha.getMonth() + 1, fecha.getDate()]
-      .map((n, idx) => (idx === 0 ? String(n) : String(n).padStart(2, '0')))
-      .join('-');
+  const hoy = new Date();
+  const opciones: OpcionFecha[] = [];
+  for (let i = 0; opciones.length < cantidad; i++) {
+    const fecha = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
+    const valor = fechaIsoLocal(fecha);
+    if (!DIAS_ABIERTOS.includes(fecha.getDay())) continue;
+    if (i === 0 && !franjasDisponibles(valor).length) continue;
     const prefijo = i === 0 ? 'Hoy · ' : i === 1 ? 'Mañana · ' : '';
-    return { valor, etiqueta: prefijo + formato.format(fecha) };
-  });
+    opciones.push({ valor, etiqueta: prefijo + formato.format(fecha) });
+  }
+  return opciones;
 }

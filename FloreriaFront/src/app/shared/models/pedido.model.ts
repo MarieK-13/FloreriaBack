@@ -127,10 +127,10 @@ export const ESTADOS_FINALIZADOS_MAL: ReadonlySet<EstadoPedido> = new Set<Estado
   'NO_RECOGIDO',
 ]);
 
-export const FRANJA_INFO: Record<FranjaHoraria, { etiqueta: string; horario: string }> = {
-  MANANA: { etiqueta: 'Mañana', horario: '9:00 – 12:30' },
-  TARDE: { etiqueta: 'Tarde', horario: '12:30 – 16:00' },
-  NOCHE: { etiqueta: 'Noche', horario: '16:00 – 19:30' },
+export const FRANJA_INFO: Record<FranjaHoraria, { etiqueta: string; horario: string; fin: string }> = {
+  MANANA: { etiqueta: 'Mañana', horario: '9:00 – 12:30', fin: '12:30' },
+  TARDE: { etiqueta: 'Tarde', horario: '12:30 – 16:00', fin: '16:00' },
+  NOCHE: { etiqueta: 'Noche', horario: '16:00 – 19:30', fin: '19:30' },
 };
 
 export const METODO_PAGO_INFO: Record<MetodoPago, string> = {

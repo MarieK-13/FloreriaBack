@@ -22,6 +22,8 @@ import com.sistema.FloreriaBack.repository.FavoritoRepository;
 import com.sistema.FloreriaBack.repository.ItemCotizacionRepository;
 import com.sistema.FloreriaBack.repository.OcasionRepository;
 import com.sistema.FloreriaBack.repository.ProductoRepository;
+import com.sistema.FloreriaBack.service.CalculadoraPrecios;
+import com.sistema.FloreriaBack.service.PreciosVigentes;
 import com.sistema.FloreriaBack.service.ProductoService;
 import com.sistema.FloreriaBack.specification.ProductoSpecification;
 import org.springframework.data.domain.Sort;
@@ -50,6 +52,7 @@ public class ProductoServiceImpl implements ProductoService {
     private final ColorRepository colorRepository;
     private final OcasionRepository ocasionRepository;
     private final CampanaRepository campanaRepository;
+    private final CalculadoraPrecios calculadoraPrecios;
 
     public ProductoServiceImpl(ProductoRepository repository,
             CategoriaRepository categoriaRepository,
@@ -60,7 +63,8 @@ public class ProductoServiceImpl implements ProductoService {
             FavoritoRepository favoritoRepository,
             ColorRepository colorRepository,
             OcasionRepository ocasionRepository,
-            CampanaRepository campanaRepository) {
+            CampanaRepository campanaRepository,
+            CalculadoraPrecios calculadoraPrecios) {
         this.repository = repository;
         this.categoriaRepository = categoriaRepository;
         this.mapper = mapper;
@@ -71,6 +75,7 @@ public class ProductoServiceImpl implements ProductoService {
         this.colorRepository = colorRepository;
         this.ocasionRepository = ocasionRepository;
         this.campanaRepository = campanaRepository;
+        this.calculadoraPrecios = calculadoraPrecios;
     }
 
     @Override
@@ -81,15 +86,13 @@ public class ProductoServiceImpl implements ProductoService {
         Set<Ocasion> ocasiones = resolverOcasiones(dto.getOcasiones());
         Categoria categoria = buscarCategoria(dto.getCategoriaId());
         Producto producto = mapper.toEntity(dto, categoria, color, ocasiones);
-        return mapper.toResponseDTO(repository.save(producto));
+        return aDto(repository.save(producto));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ProductoResponseDTO> listar() {
-        return repository.findAllByOrderByFechaCreacionDesc().stream()
-                .map(mapper::toResponseDTO)
-                .collect(Collectors.toList());
+        return aDtos(repository.findAllByOrderByFechaCreacionDesc());
     }
 
     @Override
@@ -117,9 +120,7 @@ public class ProductoServiceImpl implements ProductoService {
         }
         Specification<Producto> spec = ProductoSpecification.conFiltros(criterios, tamanoEnum);
 
-        return repository.findAll(spec, sort).stream()
-                .map(mapper::toResponseDTO)
-                .collect(Collectors.toList());
+        return aDtos(repository.findAll(spec, sort));
     }
 
     @Override
@@ -127,15 +128,13 @@ public class ProductoServiceImpl implements ProductoService {
     public ProductoResponseDTO buscarPorId(UUID id) {
         Producto producto = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado: " + id));
-        return mapper.toResponseDTO(producto);
+        return aDto(producto);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ProductoResponseDTO> listarPorCategoria(UUID categoriaId) {
-        return repository.findByCategoriaId(categoriaId).stream()
-                .map(mapper::toResponseDTO)
-                .collect(Collectors.toList());
+        return aDtos(repository.findByCategoriaId(categoriaId));
     }
 
     @Override
@@ -148,7 +147,7 @@ public class ProductoServiceImpl implements ProductoService {
                 .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado con id: " + id));
         Categoria categoria = buscarCategoria(dto.getCategoriaId());
         mapper.actualizarEntidad(producto, dto, categoria, color, ocasiones);
-        return mapper.toResponseDTO(repository.save(producto));
+        return aDto(repository.save(producto));
     }
 
     @Override
@@ -240,9 +239,7 @@ public class ProductoServiceImpl implements ProductoService {
         }
         String texto = nombre == null ? "" : nombre.trim();
         BigDecimal maximo = precioMax == null ? PRECIO_MAXIMO_POR_DEFECTO : precioMax;
-        return repository.buscarPorNombreYPrecioMaximo(texto, maximo).stream()
-                .map(mapper::toResponseDTO)
-                .collect(Collectors.toList());
+        return aDtos(repository.buscarPorNombreYPrecioMaximo(texto, maximo));
     }
 
     @Override
@@ -251,8 +248,17 @@ public class ProductoServiceImpl implements ProductoService {
         if (limite == null || limite < 0) {
             throw new BusinessRuleException("El límite de stock debe ser 0 o mayor");
         }
-        return repository.buscarConStockBajo(limite).stream()
-                .map(mapper::toResponseDTO)
+        return aDtos(repository.buscarConStockBajo(limite));
+    }
+
+    private List<ProductoResponseDTO> aDtos(List<Producto> productos) {
+        PreciosVigentes precios = calculadoraPrecios.vigentes();
+        return productos.stream()
+                .map(p -> mapper.toResponseDTO(p, precios.descuentoDe(p)))
                 .collect(Collectors.toList());
+    }
+
+    private ProductoResponseDTO aDto(Producto producto) {
+        return mapper.toResponseDTO(producto, calculadoraPrecios.vigentes().descuentoDe(producto));
     }
 }

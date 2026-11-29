@@ -20,6 +20,8 @@ export interface ProductResponse {
   precio: number;
   precioReferencia?: number | null;
   descuentoPorcentaje?: number | null;
+  descuentoAplicado?: number | null;
+  precioFinal?: number | null;
   tipo?: 'PRODUCTO' | 'PACK' | null;
   destacado?: boolean | null;
   packsRestantes?: number | null;
@@ -156,6 +158,9 @@ export class CatalogService {
       ),
     );
 
+    const descuento = response.descuentoAplicado ?? response.descuentoPorcentaje ?? 0;
+    const precioFinal = response.precioFinal ?? response.precio;
+
     return {
       id: response.id,
       categoryId,
@@ -164,9 +169,10 @@ export class CatalogService {
       tipo: response.tipo ?? (isPack ? 'PACK' : 'PRODUCTO'),
       name: response.nombre,
       description: response.descripcion ?? '',
-      price: response.precio,
+      price: precioFinal,
+      precioOriginal: precioFinal < response.precio ? response.precio : undefined,
       precioReferencia: response.precioReferencia ?? undefined,
-      descuentoPorcentaje: response.descuentoPorcentaje ?? undefined,
+      descuentoPorcentaje: descuento || undefined,
       destacado: Boolean(response.destacado),
       packsRestantes: response.packsRestantes ?? (isPack ? response.stock : null),
       stock: response.stock,
@@ -186,11 +192,11 @@ export class CatalogService {
       tags,
       badge:
         kind === 'pack'
-          ? response.descuentoPorcentaje
-            ? `Pack -${response.descuentoPorcentaje}%`
+          ? descuento
+            ? `Pack -${descuento}%`
             : 'Pack de flores'
-          : response.descuentoPorcentaje
-            ? `-${response.descuentoPorcentaje}%`
+          : descuento
+            ? `-${descuento}%`
             : undefined,
       fechaCreacion: response.fechaCreacion ?? undefined,
     };

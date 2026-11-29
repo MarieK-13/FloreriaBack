@@ -97,7 +97,12 @@ export function adminApiErrorMessage(error: unknown, fallback: string): string {
   if (error.status === 0) {
     return 'No se pudo conectar con el servidor. Revisa la conexión e inténtalo otra vez.';
   }
-  const message = (error.error as { mensaje?: unknown } | null)?.mensaje;
+  const cuerpo = error.error as { mensaje?: unknown; errores?: Record<string, unknown> } | null;
+  const primerError = cuerpo?.errores ? Object.values(cuerpo.errores).find((e) => typeof e === 'string') : undefined;
+  if (typeof primerError === 'string' && primerError.trim()) {
+    return primerError;
+  }
+  const message = cuerpo?.mensaje;
   return typeof message === 'string' && message.trim() ? message : fallback;
 }
 

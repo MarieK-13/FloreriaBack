@@ -16,6 +16,7 @@ import com.sistema.FloreriaBack.model.PedidoHistorial;
 import com.sistema.FloreriaBack.model.Producto;
 import com.sistema.FloreriaBack.model.Usuario;
 import com.sistema.FloreriaBack.model.enums.EstadoPedido;
+import com.sistema.FloreriaBack.model.enums.FranjaHoraria;
 import com.sistema.FloreriaBack.model.enums.TipoMovimiento;
 import com.sistema.FloreriaBack.repository.PedidoHistorialRepository;
 import com.sistema.FloreriaBack.repository.PedidoRepository;
@@ -23,9 +24,11 @@ import com.sistema.FloreriaBack.repository.ProductoRepository;
 import com.sistema.FloreriaBack.repository.UsuarioRepository;
 import com.sistema.FloreriaBack.security.UsuarioActual;
 import com.sistema.FloreriaBack.security.UsuarioPrincipal;
+import com.sistema.FloreriaBack.service.CalculadoraPrecios;
 import com.sistema.FloreriaBack.service.InventarioService;
 import com.sistema.FloreriaBack.service.NotificacionService;
 import com.sistema.FloreriaBack.service.PedidoService;
+import com.sistema.FloreriaBack.service.PreciosVigentes;
 import com.sistema.FloreriaBack.util.DatosPersonales;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -33,8 +36,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -50,6 +56,7 @@ public class PedidoServiceImpl implements PedidoService {
     static final String DIRECCION_TIENDA = "Recojo en tienda";
     private static final String ACTOR_SISTEMA = "Sistema";
     private static final int DIAS_MAXIMOS_ANTICIPACION = 30;
+    private static final ZoneId ZONA_TIENDA = ZoneId.of("America/Lima");
     private static final String ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final DateTimeFormatter HORA_Y_FECHA = DateTimeFormatter.ofPattern("HH:mm 'del' dd/MM");
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -61,6 +68,7 @@ public class PedidoServiceImpl implements PedidoService {
     private final NotificacionService notificacionService;
     private final InventarioService inventarioService;
     private final PedidoMapper mapper;
+    private final CalculadoraPrecios calculadoraPrecios;
     private final long minutosParaPagar;
     private final long diasParaRecoger;
     private final SecureRandom random = new SecureRandom();
@@ -72,6 +80,7 @@ public class PedidoServiceImpl implements PedidoService {
                              NotificacionService notificacionService,
                              InventarioService inventarioService,
                              PedidoMapper mapper,
+                             CalculadoraPrecios calculadoraPrecios,
                              @Value("${app.pedidos.minutos-para-pagar:120}") long minutosParaPagar,
                              @Value("${app.pedidos.dias-para-recoger:1}") long diasParaRecoger) {
         this.pedidoRepository = pedidoRepository;
@@ -81,6 +90,7 @@ public class PedidoServiceImpl implements PedidoService {
         this.notificacionService = notificacionService;
         this.inventarioService = inventarioService;
         this.mapper = mapper;
+        this.calculadoraPrecios = calculadoraPrecios;
         this.minutosParaPagar = minutosParaPagar;
         this.diasParaRecoger = diasParaRecoger;
     }
@@ -241,7 +251,7 @@ public class PedidoServiceImpl implements PedidoService {
     }
 
     private PedidoResponseDTO procesarCreacion(Usuario usuario, CheckoutClienteRequestDTO dto) {
-        validarFechaRecojo(dto.getFechaRecojo());
+        validarFechaRecojo(dto.getFechaRecojo(), dto.getFranjaHoraria());
 
         Pedido pedido = Pedido.builder()
                 .fechaPedido(LocalDateTime.now())
@@ -265,6 +275,7 @@ public class PedidoServiceImpl implements PedidoService {
 
         BigDecimal total = BigDecimal.ZERO;
         List<SalidaStock> salidas = new ArrayList<>();
+        PreciosVigentes precios = calculadoraPrecios.vigentes();
         for (Map.Entry<UUID, Integer> item : cantidadesPorProducto.entrySet()) {
             UUID productoId = item.getKey();
             int cantidad = item.getValue();
@@ -283,12 +294,13 @@ public class PedidoServiceImpl implements PedidoService {
             }
             productoRepository.save(producto);
 
-            BigDecimal subtotal = producto.getPrecio().multiply(BigDecimal.valueOf(cantidad));
+            BigDecimal precioUnitario = precios.precioFinal(producto);
+            BigDecimal subtotal = precioUnitario.multiply(BigDecimal.valueOf(cantidad));
             pedido.addDetalle(DetallePedido.builder()
                     .producto(producto)
                     .productoNombre(producto.getNombre())
                     .cantidad(cantidad)
-                    .precioUnitario(producto.getPrecio())
+                    .precioUnitario(precioUnitario)
                     .subtotal(subtotal)
                     .build());
             total = total.add(subtotal);
@@ -413,13 +425,19 @@ public class PedidoServiceImpl implements PedidoService {
         return codigo.toString();
     }
 
-    private void validarFechaRecojo(LocalDate fecha) {
+    private void validarFechaRecojo(LocalDate fecha, FranjaHoraria franja) {
         if (fecha == null) {
             throw new BusinessRuleException("La fecha de recojo es obligatoria");
         }
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(ZONA_TIENDA);
         if (fecha.isBefore(hoy)) {
             throw new BusinessRuleException("La fecha de recojo no puede ser pasada");
+        }
+        if (fecha.getDayOfWeek() == DayOfWeek.SUNDAY) {
+            throw new BusinessRuleException("La tienda no atiende los domingos; elige otra fecha");
+        }
+        if (fecha.equals(hoy) && franja != null && !LocalTime.now(ZONA_TIENDA).isBefore(franja.getFin())) {
+            throw new BusinessRuleException("Ese horario de hoy ya pasó; elige otro");
         }
         if (fecha.isAfter(hoy.plusDays(DIAS_MAXIMOS_ANTICIPACION))) {
             throw new BusinessRuleException("Solo se aceptan pedidos con hasta " + DIAS_MAXIMOS_ANTICIPACION + " días de anticipación");

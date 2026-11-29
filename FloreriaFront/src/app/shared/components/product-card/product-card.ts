@@ -50,7 +50,12 @@ import { Router } from '@angular/router';
         </ul>
 
         <div class="purchase-row">
-          <strong class="price">{{ product().price | currency: 'PEN' : 'S/ ' }}</strong>
+          <p class="price">
+            @if (product().precioOriginal; as antes) {
+              <del>{{ antes | currency: 'PEN' : 'S/ ' }}</del>
+            }
+            <strong>{{ product().price | currency: 'PEN' : 'S/ ' }}</strong>
+          </p>
           <app-ui-button [disabled]="!product().available" (click)="onAddToCart()">
             {{ recienAgregado() ? '✓ Añadido' : 'Añadir' }}
           </app-ui-button>

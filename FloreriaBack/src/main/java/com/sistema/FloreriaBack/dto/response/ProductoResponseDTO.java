@@ -24,6 +24,8 @@ public class ProductoResponseDTO {
     private BigDecimal precio;
     private BigDecimal precioReferencia;
     private Integer descuentoPorcentaje;
+    private Integer descuentoAplicado;
+    private BigDecimal precioFinal;
     private TipoProducto tipo;
     private Boolean destacado;
     private Integer packsRestantes;

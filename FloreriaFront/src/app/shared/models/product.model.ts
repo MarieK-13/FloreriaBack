@@ -10,6 +10,7 @@ export interface Product {
   name: string;
   description: string;
   price: number;
+  precioOriginal?: number;
   precioReferencia?: number;
   descuentoPorcentaje?: number;
   destacado?: boolean;

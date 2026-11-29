@@ -8,6 +8,7 @@ import com.sistema.FloreriaBack.exception.ResourceNotFoundException;
 import com.sistema.FloreriaBack.model.enums.EstadoPedido;
 import com.sistema.FloreriaBack.model.enums.FranjaHoraria;
 import com.sistema.FloreriaBack.service.PedidoService;
+import com.sistema.FloreriaBack.util.FechasPrueba;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -66,7 +67,7 @@ class PedidoControllerTest {
                 .estado(EstadoPedido.PENDIENTE_PAGO)
                 .usuarioId(usuarioId)
                 .usuarioNombre("Carlos Mendoza")
-                .fechaRecojo(LocalDate.now().plusDays(1))
+                .fechaRecojo(FechasPrueba.proximoDiaHabil())
                 .franjaHoraria(FranjaHoraria.TARDE)
                 .nombreRecoge("Carlos Mendoza")
                 .detalles(List.of(new DetallePedidoResponseDTO(UUID.randomUUID(), productoId, "Tulipanes Amarillos",
@@ -83,7 +84,7 @@ class PedidoControllerTest {
                     "nombreRecoge": "Carlos Mendoza",
                     "detalles": [ { "productoId": "%s", "cantidad": 2 } ]
                 }
-                """.formatted(usuarioId, LocalDate.now().plusDays(1), productoId);
+                """.formatted(usuarioId, FechasPrueba.proximoDiaHabil(), productoId);
     }
 
     @Test

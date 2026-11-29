@@ -147,7 +147,12 @@ import { CatalogService } from '../services/catalog.service';
                   Frescura estimada: <strong>{{ item.durationDays }} días</strong>
                 </span>
               }
-              <p class="price">{{ item.price | currency: 'PEN' : 'S/ ' : '1.2-2' }}</p>
+              <p class="price">
+                @if (item.precioOriginal; as antes) {
+                  <del>{{ antes | currency: 'PEN' : 'S/ ' : '1.2-2' }}</del>
+                }
+                {{ item.price | currency: 'PEN' : 'S/ ' : '1.2-2' }}
+              </p>
             </div>
 
             @if (item.description) {

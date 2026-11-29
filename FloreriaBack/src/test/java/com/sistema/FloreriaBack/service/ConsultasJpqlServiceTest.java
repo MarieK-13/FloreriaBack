@@ -60,7 +60,8 @@ class ConsultasJpqlServiceTest {
     @BeforeEach
     void setUp() {
         pedidoService = new PedidoServiceImpl(pedidoRepository, usuarioRepository, productoRepository,
-                historialRepository, notificacionService, inventarioService, new PedidoMapper(), 120, 1);
+                historialRepository, notificacionService, inventarioService, new PedidoMapper(),
+                new CalculadoraPrecios(campanaRepository), 120, 1);
         productoService = new ProductoServiceImpl(
             productoRepository,
             categoriaRepository,
@@ -71,7 +72,8 @@ class ConsultasJpqlServiceTest {
             favoritoRepository,
             colorRepository,
             ocasionRepository,
-            campanaRepository);
+            campanaRepository,
+            new CalculadoraPrecios(campanaRepository));
     }
 
     @Test

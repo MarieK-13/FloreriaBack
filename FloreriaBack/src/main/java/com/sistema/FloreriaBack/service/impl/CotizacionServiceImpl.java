@@ -14,7 +14,9 @@ import com.sistema.FloreriaBack.model.enums.EstadoCotizacion;
 import com.sistema.FloreriaBack.repository.CotizacionRepository;
 import com.sistema.FloreriaBack.repository.ProductoRepository;
 import com.sistema.FloreriaBack.repository.UsuarioRepository;
+import com.sistema.FloreriaBack.service.CalculadoraPrecios;
 import com.sistema.FloreriaBack.service.CotizacionService;
+import com.sistema.FloreriaBack.service.PreciosVigentes;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,15 +34,18 @@ public class CotizacionServiceImpl implements CotizacionService {
     private final UsuarioRepository usuarioRepository;
     private final ProductoRepository productoRepository;
     private final CotizacionMapper cotizacionMapper;
+    private final CalculadoraPrecios calculadoraPrecios;
 
     public CotizacionServiceImpl(CotizacionRepository cotizacionRepository,
             UsuarioRepository usuarioRepository,
             ProductoRepository productoRepository,
-            CotizacionMapper cotizacionMapper) {
+            CotizacionMapper cotizacionMapper,
+            CalculadoraPrecios calculadoraPrecios) {
         this.cotizacionRepository = cotizacionRepository;
         this.usuarioRepository = usuarioRepository;
         this.productoRepository = productoRepository;
         this.cotizacionMapper = cotizacionMapper;
+        this.calculadoraPrecios = calculadoraPrecios;
     }
 
     @Override
@@ -60,6 +65,7 @@ public class CotizacionServiceImpl implements CotizacionService {
                 .build();
 
         BigDecimal totalAcumulado = BigDecimal.ZERO;
+        PreciosVigentes precios = calculadoraPrecios.vigentes();
         Map<UUID, Integer> cantidadesPorProducto = dto.getItems().stream()
                 .collect(Collectors.toMap(ItemCotizacionRequestDTO::getProductoId,
                         ItemCotizacionRequestDTO::getCantidad, Integer::sum, LinkedHashMap::new));
@@ -75,13 +81,14 @@ public class CotizacionServiceImpl implements CotizacionService {
                         "Stock insuficiente para \"" + producto.getNombre() + "\". Disponible: " + producto.getStock());
             }
 
-            BigDecimal subtotal = producto.getPrecio().multiply(BigDecimal.valueOf(cantidad));
+            BigDecimal precioUnitario = precios.precioFinal(producto);
+            BigDecimal subtotal = precioUnitario.multiply(BigDecimal.valueOf(cantidad));
 
             ItemCotizacion item = ItemCotizacion.builder()
                     .producto(producto)
                     .productoNombre(producto.getNombre())
                     .cantidad(cantidad)
-                    .precioUnitario(producto.getPrecio())
+                    .precioUnitario(precioUnitario)
                     .subtotal(subtotal)
                     .build();
 

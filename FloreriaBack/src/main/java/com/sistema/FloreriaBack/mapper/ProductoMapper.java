@@ -9,6 +9,7 @@ import com.sistema.FloreriaBack.model.ComponenteProducto;
 import com.sistema.FloreriaBack.model.Ocasion;
 import com.sistema.FloreriaBack.model.Producto;
 import com.sistema.FloreriaBack.model.enums.TipoProducto;
+import com.sistema.FloreriaBack.util.Precios;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -24,6 +25,7 @@ public class ProductoMapper {
 
     public Producto toEntity(ProductoRequestDTO dto, Categoria categoria, Color color, Set<Ocasion> ocasiones) {
         Producto producto = Producto.builder()
+                .stock(dto.getStock())
                 .stockMinimo(dto.getStockMinimo() != null ? dto.getStockMinimo() : STOCK_MINIMO_POR_DEFECTO)
                 .build();
         actualizarEntidad(producto, dto, categoria, color, ocasiones);
@@ -39,11 +41,10 @@ public class ProductoMapper {
         producto.setDescuentoPorcentaje(dto.getDescuentoPorcentaje());
         producto.setTipo(dto.getTipo() != null ? dto.getTipo() : TipoProducto.PRODUCTO);
         producto.setDestacado(Boolean.TRUE.equals(dto.getDestacado()));
-        producto.setStock(dto.getStock());
         if (dto.getStockMinimo() != null) {
             producto.setStockMinimo(dto.getStockMinimo());
         }
-        producto.setDisponible(dto.getStock() != null && dto.getStock() > 0);
+        producto.setDisponible(producto.getStock() != null && producto.getStock() > 0);
         producto.setColor(color);
         producto.setTamano(dto.getTamano());
         producto.setImagenUrl(dto.getImagenUrl());
@@ -66,6 +67,10 @@ public class ProductoMapper {
     }
 
     public ProductoResponseDTO toResponseDTO(Producto p) {
+        return toResponseDTO(p, p.getDescuentoPorcentaje() != null ? p.getDescuentoPorcentaje() : 0);
+    }
+
+    public ProductoResponseDTO toResponseDTO(Producto p, int descuentoAplicado) {
         List<ComponenteProductoDTO> componentes = p.getComponentes() == null
                 ? new ArrayList<>()
                 : p.getComponentes().stream()
@@ -85,6 +90,8 @@ public class ProductoMapper {
                 .precio(p.getPrecio())
                 .precioReferencia(p.getPrecioReferencia())
                 .descuentoPorcentaje(p.getDescuentoPorcentaje())
+                .descuentoAplicado(descuentoAplicado)
+                .precioFinal(Precios.conDescuento(p.getPrecio(), descuentoAplicado))
                 .tipo(tipo)
                 .destacado(Boolean.TRUE.equals(p.getDestacado()))
                 .packsRestantes(tipo == TipoProducto.PACK ? p.getStock() : null)

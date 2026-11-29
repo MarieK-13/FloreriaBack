@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { fechaIsoLocal, proximaOcurrenciaAnual } from '../../shared/utils/tiempo';
 
 export interface FechaImportanteRequest {
   ocasion: string;
@@ -51,19 +52,20 @@ export class MisFechasService {
 
     const eventos = fechas
       .map((item) => {
-        const fechaLimpia = item.fecha.replace(/-/g, '');
-        const uid = `${item.id}@floriasmart.ica`;
+        const inicio = fechaIsoLocal(proximaOcurrenciaAnual(item.fecha)).replace(/-/g, '');
+        const titulo = `${item.ocasion} - ${item.persona}`;
         return [
           'BEGIN:VEVENT',
-          `UID:${uid}`,
+          `UID:${item.id}@floriasmart.ica`,
           `DTSTAMP:${this.formatearFechaUtc(new Date())}`,
-          `DTSTART;VALUE=DATE:${fechaLimpia}`,
-          `SUMMARY:${item.ocasion} - ${item.persona} (FloriaSmart)`,
-          `DESCRIPTION:Recordatorio de FloriaSmart: ${item.ocasion} con ${item.persona}. ¡Prepara tu arreglo floral!`,
+          `DTSTART;VALUE=DATE:${inicio}`,
+          'RRULE:FREQ=YEARLY',
+          `SUMMARY:${escaparIcs(`${titulo} (FloriaSmart)`)}`,
+          `DESCRIPTION:${escaparIcs(`Recordatorio de FloriaSmart: ${item.ocasion} con ${item.persona}. ¡Prepara tu arreglo floral!`)}`,
           'BEGIN:VALARM',
           'ACTION:DISPLAY',
-          `DESCRIPTION:Recordatorio: ${item.ocasion} con ${item.persona}`,
-          `TRIGGER:-P${diasAnticipacion}D`,
+          `DESCRIPTION:${escaparIcs(`Recordatorio: ${titulo}`)}`,
+          `TRIGGER:-P${item.diasAnticipacion ?? diasAnticipacion}D`,
           'END:VALARM',
           'END:VEVENT',
         ].join('\r\n');
@@ -91,4 +93,8 @@ export class MisFechasService {
   private formatearFechaUtc(date: Date): string {
     return date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
   }
+}
+
+function escaparIcs(texto: string): string {
+  return texto.replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n');
 }

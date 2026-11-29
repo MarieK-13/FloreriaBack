@@ -5,7 +5,6 @@ import { catchError, throwError } from 'rxjs';
 import { API_BASE_URL } from '../api/api.config';
 import { AuthService } from '../services/auth.service';
 
-
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
   const router = inject(Router);

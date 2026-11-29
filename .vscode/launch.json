@@ -10,7 +10,7 @@
         "DB_PASSWORD": "",
         "JWT_SECRET": "floriasmart-clave-secreta-de-desarrollo-2026",
         "ADMIN_EMAIL": "admin@floriasmart.pe",
-        "ADMIN_PASSWORD": "Admin123"
+        "ADMIN_PASSWORD": ""
       }
     }
   ]

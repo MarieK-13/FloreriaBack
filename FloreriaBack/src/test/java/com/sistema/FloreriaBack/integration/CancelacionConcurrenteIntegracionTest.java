@@ -13,6 +13,7 @@ import com.sistema.FloreriaBack.repository.CategoriaRepository;
 import com.sistema.FloreriaBack.repository.ProductoRepository;
 import com.sistema.FloreriaBack.repository.UsuarioRepository;
 import com.sistema.FloreriaBack.service.PedidoService;
+import com.sistema.FloreriaBack.util.FechasPrueba;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -78,7 +79,7 @@ class CancelacionConcurrenteIntegracionTest {
     private PedidoResponseDTO crearPedidoDe(int cantidad) {
         PedidoRequestDTO request = new PedidoRequestDTO();
         request.setUsuarioId(cliente.getId());
-        request.setFechaRecojo(java.time.LocalDate.now().plusDays(1));
+        request.setFechaRecojo(FechasPrueba.proximoDiaHabil());
         request.setFranjaHoraria(com.sistema.FloreriaBack.model.enums.FranjaHoraria.TARDE);
         request.setNombreRecoge("Cliente de prueba");
         request.setDetalles(List.of(new DetallePedidoRequestDTO(producto.getId(), cantidad)));
