@@ -45,13 +45,13 @@ interface DayMoment {
         <div class="hero-collage" aria-hidden="true">
           <div class="collage-main">
             <img
-              src="https://images.unsplash.com/photo-1563241527-3004b7be0ffd?auto=format&fit=crop&w=800&q=80"
+              src="https://lasdonas.pe/cdn/shop/files/download_97577d8e-ced1-4c9f-bc8d-a25e44f228d8.webp?v=1790619763&width=720"
               alt=""
             />
           </div>
           <div class="collage-secondary">
             <img
-              src="https://images.unsplash.com/photo-1582794543139-8ac9cb0f7b11?auto=format&fit=crop&w=600&q=80"
+              src="https://lasdonas.pe/cdn/shop/files/download_f0820ea7-61b2-43e5-811b-b1f9e4c232f8.webp?v=1790619798&width=720"
               alt=""
             />
           </div>
@@ -252,7 +252,7 @@ export class GaleriaPage {
       caption: 'Rosas crema, astromelias y eucalipto fresco envueltos en papel seda.',
       hashtags: ['#AniversarioIca', '#FloresFrescas'],
       likes: 362,
-      imageUrl: 'https://images.unsplash.com/photo-1563241527-3004b7be0ffd?auto=format&fit=crop&w=700&q=80',
+      imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTmsWz7m9ZDKMr_KVkBsNYtjmfNFExILJipxGi_iL73fA&s=10',
       location: 'La Angostura, Ica',
     },
     {
@@ -262,7 +262,7 @@ export class GaleriaPage {
       caption: 'Tallos seleccionados de corte largo con tarjeta dedicatoria sellada.',
       hashtags: ['#RosasRojas', '#FloriaSmart'],
       likes: 418,
-      imageUrl: 'https://images.unsplash.com/photo-1559563362-c667ba5f5480?auto=format&fit=crop&w=700&q=80',
+      imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0acEvOtn1dmSgS3B4CzpTQcDHHNMtIK18MlFfKxZBZnSxbM5ccZm2_9s&s=10',
       location: 'San Isidro, Ica',
     },
     {
@@ -272,7 +272,7 @@ export class GaleriaPage {
       caption: 'Un arreglo luminoso con follaje silvestre para empezar el día sonriendo.',
       hashtags: ['#Girasoles', '#RegalaFlores'],
       likes: 289,
-      imageUrl: 'https://images.unsplash.com/photo-1591886960571-74d43a9d4166?auto=format&fit=crop&w=700&q=80',
+      imageUrl: 'https://www.floresysorpresas.pe/img/sorpresas-de-cumpleanos.webp',
       location: 'Cercado de Ica',
     },
     {
@@ -282,7 +282,7 @@ export class GaleriaPage {
       caption: 'Envoltura coreana de doble capa con cinta satinada anudada a mano.',
       hashtags: ['#DetallesArtesanales', '#IcaPerú'],
       likes: 345,
-      imageUrl: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&w=700&q=80',
+      imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSvNKvxtr4fRaPubG05Jn-e8Hp5ZqjE0QWhAtlGQIDRkK2Ql3jsPIp56Zwp&s=10',
       location: 'La Moderna, Ica',
     },
     {
@@ -292,7 +292,7 @@ export class GaleriaPage {
       caption: 'Combinación suave en tonos pastel con tarjeta personalizada.',
       hashtags: ['#Tulipanes', '#HechoAMano'],
       likes: 310,
-      imageUrl: 'https://images.unsplash.com/photo-1487530811176-3780de880c2d?auto=format&fit=crop&w=700&q=80',
+      imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ1l3xvapR82Xmsk9IDtcDIbp1WN_yj_3fNXiYv4iTKRGvshNzB2mV1KoM&s=10',
       location: 'Parcona, Ica',
     },
   ]);
@@ -302,31 +302,31 @@ export class GaleriaPage {
       id: 1,
       title: 'Selección matutina',
       subtitle: 'Flores recién llegadas al taller',
-      imageUrl: 'https://images.unsplash.com/photo-1508610048659-a06b669e3321?auto=format&fit=crop&w=700&q=80',
+      imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRglOftAt4MK0ZHbPG4aeac8rv_qRSEYyfwmU_k9s5MDQ&s',
     },
     {
       id: 2,
       title: 'Diseño a mano',
       subtitle: 'Armando cada ramo en mesa',
-      imageUrl: 'https://images.unsplash.com/photo-1487530811176-3780de880c2d?auto=format&fit=crop&w=700&q=80',
+      imageUrl: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTUhvm4XUJIkyhzwtu7tkHBY_OoomkzgZj9TSW1O4rPWAYiewC2pya76yt4&s=10',
     },
     {
       id: 3,
       title: 'Tarjetas y dedicatorias',
       subtitle: 'Mensajes impresos con cariño',
-      imageUrl: 'https://images.unsplash.com/photo-1455659817273-f96807779a8a?auto=format&fit=crop&w=700&q=80',
+      imageUrl: 'https://lasdonas.pe/cdn/shop/files/download_f01996f3-fa2b-4d69-98e1-28d29c121d05.webp?v=1790619720&width=720',
     },
     {
       id: 4,
       title: 'Lazos y envolturas',
       subtitle: 'Acabados suaves y elegantes',
-      imageUrl: 'https://images.unsplash.com/photo-1561181286-d3fee7d55364?auto=format&fit=crop&w=700&q=80',
+      imageUrl: 'https://lasdonas.pe/cdn/shop/files/download_97577d8e-ced1-4c9f-bc8d-a25e44f228d8.webp?v=1790619763&width=720',
     },
     {
       id: 5,
       title: 'Listos para entregar',
       subtitle: 'Hidratados y protegidos en ruta',
-      imageUrl: 'https://images.unsplash.com/photo-1523694576729-dc99e9c0f9b4?auto=format&fit=crop&w=700&q=80',
+      imageUrl: 'https://lasdonas.pe/cdn/shop/files/download_f0820ea7-61b2-43e5-811b-b1f9e4c232f8.webp?v=1790619798&width=720',
     },
   ];
 

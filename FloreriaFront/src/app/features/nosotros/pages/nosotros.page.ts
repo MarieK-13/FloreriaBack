@@ -30,7 +30,7 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
         <div class="about-media">
           <div class="circle-frame">
             <img
-              src="https://images.unsplash.com/photo-1563241527-3004b7be0ffd?auto=format&fit=crop&w=900&q=80"
+              src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTmsWz7m9ZDKMr_KVkBsNYtjmfNFExILJipxGi_iL73fA&s=10"
               alt="Florista preparando un ramo artesanal en el taller"
               class="about-photo-circle"
             />
