@@ -2,13 +2,14 @@ import { Component, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
+import { FlowersChat } from './layout/components/flowers-chat/flowers-chat';
 import { SiteFooter } from './layout/components/site-footer/site-footer';
 import { SiteHeader } from './layout/components/site-header/site-header';
 import { ToastNotificacion } from './shared/components/toast-notification/pages/toast-notification';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ToastNotificacion, SiteFooter, SiteHeader],
+  imports: [FlowersChat, RouterOutlet, ToastNotificacion, SiteFooter, SiteHeader],
   template: `
     @if (!isAdminArea()) {
       <app-site-header />
@@ -21,6 +22,7 @@ import { ToastNotificacion } from './shared/components/toast-notification/pages/
 
     @if (!isAdminArea()) {
       <app-site-footer />
+      <app-flowers-chat />
     }
   `,
   styleUrl: './app.scss',

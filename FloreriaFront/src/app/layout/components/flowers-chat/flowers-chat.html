@@ -1,0 +1,245 @@
+<div class="flowers" [class.flowers--abierto]="abierto()">
+  @if (abierto()) {
+    <section class="panel" role="dialog" aria-label="Chat con Flowers, asistente floral de FloriaSmart" aria-modal="false">
+      <header class="panel__cabecera">
+        <span class="avatar" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26">
+            <g fill="#D98B9F">
+              <circle cx="16" cy="9" r="5.5" />
+              <circle cx="22.7" cy="13.8" r="5.5" />
+              <circle cx="20.1" cy="21.7" r="5.5" />
+              <circle cx="11.9" cy="21.7" r="5.5" />
+              <circle cx="9.3" cy="13.8" r="5.5" />
+            </g>
+            <circle cx="16" cy="16" r="4" fill="#FBE4EB" />
+          </svg>
+        </span>
+        <div class="panel__titulo">
+          <strong>Flowers</strong>
+          <small><span class="punto" aria-hidden="true"></span> Asistente floral de FloriaSmart</small>
+        </div>
+        <a class="panel__asesor" [href]="enlaceAsesor()" target="_blank" rel="noopener noreferrer" (click)="abrirAsesor()" title="Hablar con un asesor por WhatsApp">Asesor</a>
+        <button type="button" class="panel__cerrar" (click)="alternar()" aria-label="Cerrar chat">✕</button>
+      </header>
+
+      <div class="panel__mensajes" #lista aria-live="polite">
+        @for (m of estado().mensajes; track $index) {
+          <p class="burbuja" [class.burbuja--cliente]="m.de === 'cliente'">{{ m.texto }}</p>
+        }
+        @if (escribiendo() || paso() === 'enviando') {
+          <p class="burbuja burbuja--escribiendo" aria-label="Flowers está escribiendo"><span></span><span></span><span></span></p>
+        }
+
+        @if (!escribiendo()) {
+          @switch (paso()) {
+            @case ('catalogo-resultado') {
+              @if (vitrina().length) {
+                <ul class="vitrina">
+                  @for (p of vitrina(); track p.id) {
+                    <li>
+                      <a class="vitrina__item" [routerLink]="['/catalogo', p.id]">
+                        @if (p.imageUrl) {
+                          <img [src]="p.imageUrl" [alt]="p.name" loading="lazy" />
+                        } @else {
+                          <span class="vitrina__sin-foto" aria-hidden="true">✿</span>
+                        }
+                        <strong>{{ p.name }}</strong>
+                        <small>{{ p.price | currency: 'PEN' : 'S/ ' : '1.2-2' }}</small>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+            @case ('otras-ocasiones') {
+              <div class="lista-opciones">
+                @if (cargandoDatos()) {
+                  <span class="cargando">Cargando ocasiones…</span>
+                }
+                @for (o of otrasOcasiones(); track o.id) {
+                  <button type="button" class="chip" (click)="elegirOcasionCatalogo(o)">{{ o.nombre }}</button>
+                }
+              </div>
+            }
+            @case ('presupuesto') {
+              <div class="opciones">
+                @for (p of presupuestos; track p.etiqueta) {
+                  <button type="button" class="opcion" (click)="elegirPresupuesto(p)">{{ p.etiqueta }}</button>
+                }
+                <button type="button" class="opcion opcion--suave" (click)="pulsar(botonMenu)">{{ botonMenu.etiqueta }}</button>
+              </div>
+            }
+            @case ('ocasion') {
+              <div class="lista-opciones">
+                @if (cargandoDatos()) {
+                  <span class="cargando">Cargando ocasiones…</span>
+                }
+                @for (o of ocasiones(); track o.id) {
+                  <button type="button" class="chip" (click)="elegirOcasion(o.nombre)">{{ o.nombre }}</button>
+                }
+                <button type="button" class="chip chip--suave" (click)="elegirOcasion(null)">Todavía no lo sé</button>
+              </div>
+            }
+            @case ('productos') {
+              @if (sugerencias().length) {
+                <ul class="productos">
+                  @for (p of sugerencias(); track p.id) {
+                    <li class="producto" [class.producto--elegido]="cantidadDe(p) > 0">
+                      @if (p.imageUrl) {
+                        <img [src]="p.imageUrl" [alt]="p.name" loading="lazy" />
+                      } @else {
+                        <span class="producto__sin-foto" aria-hidden="true">✿</span>
+                      }
+                      <span class="producto__info">
+                        <strong>{{ p.name }}</strong>
+                        <small>{{ p.price | currency: 'PEN' : 'S/ ' : '1.2-2' }}</small>
+                      </span>
+                      <span class="cantidad">
+                        <button type="button" (click)="cambiarCantidad(p, -1)" [disabled]="cantidadDe(p) === 0" [attr.aria-label]="'Quitar ' + p.name">−</button>
+                        <output>{{ cantidadDe(p) }}</output>
+                        <button type="button" (click)="cambiarCantidad(p, 1)" [disabled]="cantidadDe(p) >= p.stock" [attr.aria-label]="'Agregar ' + p.name">+</button>
+                      </span>
+                    </li>
+                  }
+                </ul>
+                @if (elegidos().length) {
+                  <div class="resumen">
+                    <span>Total estimado</span>
+                    <strong>{{ total() | currency: 'PEN' : 'S/ ' : '1.2-2' }}</strong>
+                  </div>
+                  @if (superaPresupuesto()) {
+                    <p class="aviso">Te pasaste un poco de tu presupuesto. Puedes quitar algo o seguir igual.</p>
+                  }
+                }
+                <div class="opciones">
+                  <button type="button" class="opcion opcion--principal" [disabled]="!elegidos().length" (click)="confirmarProductos()">Continuar</button>
+                  <a class="opcion" [href]="enlaceAsesor()" target="_blank" rel="noopener noreferrer" (click)="abrirAsesor()">💬 Prefiero algo a medida</a>
+                  <button type="button" class="opcion opcion--suave" (click)="pulsar(botonMenu)">{{ botonMenu.etiqueta }}</button>
+                </div>
+              } @else {
+                <div class="opciones">
+                  <a class="opcion opcion--principal" [href]="enlaceAsesor()" target="_blank" rel="noopener noreferrer" (click)="abrirAsesor()">💬 Hablar con un asesor</a>
+                  <button type="button" class="opcion" (click)="nuevaCotizacion()">Cambiar presupuesto</button>
+                  <button type="button" class="opcion opcion--suave" (click)="pulsar(botonMenu)">{{ botonMenu.etiqueta }}</button>
+                </div>
+              }
+            }
+            @case ('mensaje') {
+              <div class="comentario">
+                <textarea
+                  rows="3"
+                  [maxLength]="maxComentario"
+                  [value]="estado().comentario"
+                  (input)="escribirComentario($event)"
+                  placeholder="Ej. Tonos rosados y una tarjeta que diga Feliz aniversario"
+                  aria-label="Comentario para la cotización"
+                ></textarea>
+                <small>{{ maxComentario - estado().comentario.length }} caracteres disponibles</small>
+              </div>
+              <div class="opciones">
+                <button type="button" class="opcion opcion--principal" [disabled]="!estado().comentario.trim()" (click)="enviarComentario(true)">Enviar comentario</button>
+                <button type="button" class="opcion" (click)="enviarComentario(false)">Seguir sin comentario</button>
+              </div>
+            }
+            @case ('sesion') {
+              <div class="opciones">
+                <button type="button" class="opcion opcion--principal" (click)="irAIniciarSesion()">🔐 Iniciar sesión</button>
+                <button type="button" class="opcion opcion--suave" (click)="pulsar(botonMenu)">{{ botonMenu.etiqueta }}</button>
+              </div>
+            }
+            @case ('pedido') {
+              @if (pedidos().length) {
+                <ul class="pedidos">
+                  @for (p of pedidos(); track p.id) {
+                    <li class="pedido">
+                      <div class="pedido__fila">
+                        <strong>{{ codigoPedido(p.id) }}</strong>
+                        <span [class]="'pedido__estado pedido__estado--' + estadoPedido[p.estado].tono">{{ estadoPedido[p.estado].etiqueta }}</span>
+                      </div>
+                      <small>{{ estadoPedido[p.estado].paraCliente }}</small>
+                      @if (p.fechaRecojo) {
+                        <small>Recojo: {{ p.fechaRecojo | date: 'EEE d MMM' }}{{ p.franjaHoraria ? ' · ' + franjas[p.franjaHoraria].horario : '' }}</small>
+                      }
+                      @if (p.codigoRecojo) {
+                        <small>Código de recojo: <strong>{{ p.codigoRecojo }}</strong></small>
+                      }
+                    </li>
+                  }
+                </ul>
+                <a class="enlace" routerLink="/mis-pedidos">Ver todos mis pedidos</a>
+              }
+              @if (!conSesion()) {
+                <div class="opciones">
+                  <button type="button" class="opcion opcion--principal" (click)="irAIniciarSesion()">🔐 Iniciar sesión</button>
+                </div>
+              }
+            }
+            @case ('listo') {
+              @if (estado().resultado; as r) {
+                <div class="ticket">
+                  <div class="ticket__cabecera">
+                    <span>Cotización {{ codigo(r) }}</span>
+                    <span class="ticket__estado">Pendiente</span>
+                  </div>
+                  @for (i of r.items; track $index) {
+                    <div class="ticket__fila">
+                      <span>{{ i.cantidad }} × {{ i.productoNombre }}</span>
+                      <span>{{ i.subtotal | currency: 'PEN' : 'S/ ' : '1.2-2' }}</span>
+                    </div>
+                  }
+                  <div class="ticket__total">
+                    <span>Total</span>
+                    <strong>{{ r.total | currency: 'PEN' : 'S/ ' : '1.2-2' }}</strong>
+                  </div>
+                </div>
+              }
+              <div class="opciones">
+                <a class="opcion opcion--whatsapp" [href]="enlaceAsesor()" target="_blank" rel="noopener noreferrer" (click)="abrirAsesor()">💬 Continuar con un asesor por WhatsApp</a>
+                <button type="button" class="opcion" (click)="nuevaCotizacion()">💐 Hacer otra cotización</button>
+                <button type="button" class="opcion opcion--suave" (click)="pulsar(botonMenu)">{{ botonMenu.etiqueta }}</button>
+              </div>
+            }
+            @case ('error') {
+              <p class="aviso aviso--error" role="alert">{{ errorMensaje() }}</p>
+              <div class="opciones">
+                <button type="button" class="opcion opcion--principal" (click)="reintentar()">Intentar de nuevo</button>
+                <a class="opcion" [href]="enlaceAsesor()" target="_blank" rel="noopener noreferrer" (click)="abrirAsesor()">💬 Hablar con un asesor</a>
+              </div>
+            }
+          }
+
+          @if (botones().length) {
+            <div class="opciones">
+              @for (b of botones(); track b.accion) {
+                <button type="button" class="opcion" [class.opcion--suave]="b.accion === 'menu'" (click)="pulsar(b)">{{ b.etiqueta }}</button>
+              }
+            </div>
+          }
+        }
+      </div>
+
+      @if (admiteTexto()) {
+        <form class="panel__entrada" (submit)="enviarTexto($event)">
+          <input
+            type="text"
+            [value]="textoLibre()"
+            (input)="escribirTexto($event)"
+            placeholder="Escribe tu consulta…"
+            aria-label="Escribe tu consulta a Flowers"
+            maxlength="200"
+          />
+          <button type="submit" [disabled]="!textoLibre().trim()" aria-label="Enviar">➤</button>
+        </form>
+      }
+    </section>
+  }
+
+  <button type="button" class="lanzador" (click)="alternar()" [attr.aria-expanded]="abierto()" [attr.aria-label]="abierto() ? 'Cerrar chat con Flowers' : 'Abrir chat con Flowers'">
+    @if (abierto()) {
+      <span aria-hidden="true">✕</span>
+    } @else {
+      <span class="lanzador__icono" aria-hidden="true">🌸</span>
+      <span class="lanzador__texto">Flowers</span>
+    }
+  </button>
+</div>

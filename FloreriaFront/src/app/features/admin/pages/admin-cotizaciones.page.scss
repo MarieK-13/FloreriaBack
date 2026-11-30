@@ -1,0 +1,54 @@
+@use '../../../../styles/abstracts' as *;
+
+.tabla {
+  overflow-x: auto;
+}
+
+td small,
+.muted {
+  color: var(--color-muted);
+  display: block;
+  font-size: 0.78rem;
+}
+
+.arreglos {
+  max-width: 18rem;
+}
+
+.detalle {
+  display: grid;
+  gap: $space-4;
+
+  &__cliente {
+    display: grid;
+    gap: 2px;
+    padding: $space-3;
+    border-radius: 12px;
+    background: var(--color-brand-soft);
+    font-size: 0.85rem;
+  }
+
+  &__totales {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: $space-2;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+
+    strong {
+      color: var(--color-brand-dark);
+      font-size: 1rem;
+    }
+  }
+
+  &__mensaje {
+    margin: 0;
+    padding: $space-3;
+    border-left: 3px solid var(--color-brand);
+    border-radius: 0 10px 10px 0;
+    background: var(--color-cream, #fffdf8);
+    font-size: 0.85rem;
+    font-style: italic;
+  }
+}
