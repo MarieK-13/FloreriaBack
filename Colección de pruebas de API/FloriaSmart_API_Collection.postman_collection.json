@@ -1,7 +1,7 @@
 {
   "info": {
     "_postman_id": "8150794e-f135-4c25-ac42-eec66a5f8ff9",
-    "name": "FloriaSmart - Seguridad y JPQL (Avance 2)",
+    "name": "FloriaSmart-API Collection",
     "description": "Ejecutar en orden. Los requests de login/registro guardan los tokens en variables de la colección.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -1248,6 +1248,192 @@
         }
       ]
     }
+,
+    {
+      "name": "6. Productos",
+      "item": [
+        {
+          "name": "Listar todos los productos (público)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/productos", "host": ["{{baseUrl}}"], "path": ["api","productos"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 200\", () => pm.response.to.have.status(200));", "pm.test(\"Es array\", () => pm.expect(pm.response.json()).to.be.an('array'));"] } }]
+        },
+        {
+          "name": "Obtener producto por ID (público)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/productos/91000000-0000-4000-8000-000000000001", "host": ["{{baseUrl}}"], "path": ["api","productos","91000000-0000-4000-8000-000000000001"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 200\", () => pm.response.to.have.status(200));", "pm.collectionVariables.set(\"productoId\", pm.response.json().id);"] } }]
+        },
+        {
+          "name": "Producto con descuento propio y en campaña",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/productos/91000000-0000-4000-8000-000000000005", "host": ["{{baseUrl}}"], "path": ["api","productos","91000000-0000-4000-8000-000000000005"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Buscar productos por nombre y precio máximo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/productos/buscar?nombre=ramo&precioMax=100", "host": ["{{baseUrl}}"], "path": ["api","productos","buscar"], "query": [{"key":"nombre","value":"ramo"},{"key":"precioMax","value":"100"}] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Stock bajo (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }],
+            "url": { "raw": "{{baseUrl}}/api/productos/stock-bajo", "host": ["{{baseUrl}}"], "path": ["api","productos","stock-bajo"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Filtrar catálogo por categoría y color",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/productos/catalogo?categoriaId=8f000000-0000-4000-8000-000000000001", "host": ["{{baseUrl}}"], "path": ["api","productos","catalogo"], "query": [{"key":"categoriaId","value":"8f000000-0000-4000-8000-000000000001"}] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 200\", () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "7. Festividades y Ocasiones",
+      "item": [
+        {
+          "name": "Listar festividades activas (público)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/festividades", "host": ["{{baseUrl}}"], "path": ["api","festividades"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 200\", () => pm.response.to.have.status(200));", "pm.test(\"Hay festividades\", () => pm.expect(pm.response.json().length).to.be.above(0));"] } }]
+        },
+        {
+          "name": "Listar ocasiones (público)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/ocasiones", "host": ["{{baseUrl}}"], "path": ["api","ocasiones"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Listar colores (público)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/colores", "host": ["{{baseUrl}}"], "path": ["api","colores"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Listar categorías (público)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/categorias", "host": ["{{baseUrl}}"], "path": ["api","categorias"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 200\", () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "8. Pedidos",
+      "item": [
+        {
+          "name": "Crear pedido desde carrito",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{tokenCliente}}" }],
+            "url": { "raw": "{{baseUrl}}/api/pedidos", "host": ["{{baseUrl}}"], "path": ["api","pedidos"] },
+            "body": { "mode": "raw", "raw": "{\n  \"usuarioId\": \"{{clienteId}}\",\n  \"detalles\": [{ \"productoId\": \"91000000-0000-4000-8000-000000000003\", \"cantidad\": 1 }],\n  \"direccionEntrega\": \"Av. Test 123, Ica\",\n  \"fechaRecojo\": \"2026-12-05\",\n  \"franjaHoraria\": \"MANANA\",\n  \"metodoPago\": \"YAPE\",\n  \"nombreRecoge\": \"Cliente Demo\",\n  \"telefonoRecoge\": \"+51999999999\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 201\", () => pm.response.to.have.status(201));", "pm.collectionVariables.set(\"pedidoId\", pm.response.json().id);"] } }]
+        },
+        {
+          "name": "Pedido - Stock insuficiente",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{tokenCliente}}" }],
+            "url": { "raw": "{{baseUrl}}/api/pedidos", "host": ["{{baseUrl}}"], "path": ["api","pedidos"] },
+            "body": { "mode": "raw", "raw": "{\n  \"usuarioId\": \"{{clienteId}}\",\n  \"detalles\": [{ \"productoId\": \"91000000-0000-4000-8000-000000000001\", \"cantidad\": 99 }],\n  \"direccionEntrega\": \"Av. Test 123, Ica\",\n  \"fechaRecojo\": \"2026-12-05\",\n  \"franjaHoraria\": \"MANANA\",\n  \"metodoPago\": \"YAPE\",\n  \"nombreRecoge\": \"Cliente Demo\",\n  \"telefonoRecoge\": \"+51999999999\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 400 stock insuficiente\", () => pm.response.to.have.status(400));"] } }]
+        },
+        {
+          "name": "Pedido - Fecha domingo (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{tokenCliente}}" }],
+            "url": { "raw": "{{baseUrl}}/api/pedidos", "host": ["{{baseUrl}}"], "path": ["api","pedidos"] },
+            "body": { "mode": "raw", "raw": "{\n  \"usuarioId\": \"{{clienteId}}\",\n  \"detalles\": [{ \"productoId\": \"91000000-0000-4000-8000-000000000001\", \"cantidad\": 1 }],\n  \"direccionEntrega\": \"Av. Test 123, Ica\",\n  \"fechaRecojo\": \"2026-11-30\",\n  \"franjaHoraria\": \"MANANA\",\n  \"metodoPago\": \"YAPE\",\n  \"nombreRecoge\": \"Cliente Demo\",\n  \"telefonoRecoge\": \"+51999999999\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 400 domingo\", () => pm.response.to.have.status(400));"] } }]
+        },
+        {
+          "name": "Ver mis pedidos",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCliente}}" }],
+            "url": { "raw": "{{baseUrl}}/api/pedidos/usuario/{{clienteId}}", "host": ["{{baseUrl}}"], "path": ["api","pedidos","usuario","{{clienteId}}"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Listar todos los pedidos (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }],
+            "url": { "raw": "{{baseUrl}}/api/pedidos", "host": ["{{baseUrl}}"], "path": ["api","pedidos"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 200\", () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "9. Dashboard",
+      "item": [
+        {
+          "name": "Dashboard operativo (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }],
+            "url": { "raw": "{{baseUrl}}/api/dashboard/operativo", "host": ["{{baseUrl}}"], "path": ["api","dashboard","operativo"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 200\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Dashboard operativo (Cliente - 403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCliente}}" }],
+            "url": { "raw": "{{baseUrl}}/api/dashboard/operativo", "host": ["{{baseUrl}}"], "path": ["api","dashboard","operativo"] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 403\", () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "Reporte de ventas (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }],
+            "url": { "raw": "{{baseUrl}}/api/pedidos/reportes/ventas?inicio=2026-01-01&fin=2026-12-31", "host": ["{{baseUrl}}"], "path": ["api","pedidos","reportes","ventas"], "query": [{"key":"inicio","value":"2026-01-01"},{"key":"fin","value":"2026-12-31"}] }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"Status 200\", () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    }
   ],
   "variable": [
     {
@@ -1256,11 +1442,11 @@
     },
     {
       "key": "adminEmail",
-      "value": "admin@floriasmart.com"
+      "value": "testerues5@gmail.com"
     },
     {
       "key": "adminPassword",
-      "value": "Admin123"
+      "value": "Admin123!"
     },
     {
       "key": "tokenAdmin",
@@ -1280,6 +1466,10 @@
     },
     {
       "key": "productoId",
+      "value": ""
+    },
+    {
+      "key": "pedidoId",
       "value": ""
     }
   ]
