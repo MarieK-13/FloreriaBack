@@ -22,6 +22,21 @@
     flex: 1 1 260px;
     gap: $space-3;
   }
+
+  &__subida {
+    display: grid;
+    justify-items: start;
+    gap: $space-1;
+
+    small {
+      color: var(--color-muted);
+      font-size: 0.78rem;
+    }
+
+    .fs-field-error {
+      color: var(--color-danger);
+    }
+  }
 }
 
 .fs-thumb--grande {

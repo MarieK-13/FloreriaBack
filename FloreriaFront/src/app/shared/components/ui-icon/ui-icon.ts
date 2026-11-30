@@ -36,7 +36,9 @@ export type IconName =
   | 'chevron-left'
   | 'chevron-right'
   | 'eye'
-  | 'menu';
+  | 'menu'
+  | 'info'
+  | 'upload';
 
 @Component({
   selector: 'app-ui-icon',
@@ -194,6 +196,14 @@ export type IconName =
         }
         @case ('menu') {
           <path d="M4 7h16M4 12h16M4 17h10" />
+        }
+        @case ('info') {
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5M12 8h.01" />
+        }
+        @case ('upload') {
+          <path d="M12 16V5M7.5 9.5L12 5l4.5 4.5" />
+          <path d="M5 19h14" />
         }
         @case ('star') {
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />

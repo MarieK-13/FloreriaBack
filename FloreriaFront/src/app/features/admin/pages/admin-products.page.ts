@@ -5,6 +5,7 @@ import { forkJoin } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { KpiCard } from '../../../shared/components/dashboard/kpi-card';
 import { FilterChips, OpcionFiltro } from '../../../shared/components/panel/filter-chips';
+import { InfoTip } from '../../../shared/components/panel/info-tip';
 import { Modal } from '../../../shared/components/panel/modal';
 import { paginar, Pagination } from '../../../shared/components/panel/pagination';
 import { SearchField } from '../../../shared/components/panel/search-field';
@@ -18,6 +19,7 @@ import {
   ProductoAdmin,
   ProductoAdminPayload,
 } from '../services/admin-data.service';
+import { ImagenesService, validarImagen } from '../services/imagenes.service';
 
 type EstadoStock = 'TODOS' | 'DISPONIBLE' | 'BAJO' | 'AGOTADO';
 type ComponenteForm = FormGroup<{ cantidad: FormControl<number>; descripcion: FormControl<string> }>;
@@ -33,7 +35,7 @@ const TAMANOS: { valor: TamanoProducto; etiqueta: string }[] = [
 
 @Component({
   selector: 'app-admin-products-page',
-  imports: [ReactiveFormsModule, FilterChips, KpiCard, Modal, Pagination, SearchField, UiIcon],
+  imports: [ReactiveFormsModule, FilterChips, InfoTip, KpiCard, Modal, Pagination, SearchField, UiIcon],
   template: `
     <section class="fs-page fs-enter">
       <header class="fs-head">
@@ -282,11 +284,17 @@ const TAMANOS: { valor: TamanoProducto; etiqueta: string }[] = [
                 }
               </label>
             }
-            <label class="fs-field">
-              <span>Descuento (%)</span>
-              <input type="number" formControlName="descuentoPorcentaje" name="descuentoPorcentaje" min="0" max="100" />
-              <small>Se descuenta al cobrar. Si el producto está en una campaña, se aplica el mayor.</small>
-            </label>
+            <div class="fs-field">
+              <span class="fs-field__titulo">
+                <label for="descuentoPorcentaje">Descuento (%)</label>
+                <app-info-tip etiqueta="Para qué sirve el descuento">
+                  Úsalo cuando quieras rebajar este producto, por ejemplo para liquidar flores que no se venden.
+                  Se descuenta al cobrar y en la tienda se ve el precio anterior tachado. Si el producto también
+                  está en una campaña, se aplica el descuento mayor.
+                </app-info-tip>
+              </span>
+              <input id="descuentoPorcentaje" type="number" formControlName="descuentoPorcentaje" name="descuentoPorcentaje" min="0" max="100" />
+            </div>
           </div>
         </fieldset>
 
@@ -360,8 +368,25 @@ const TAMANOS: { valor: TamanoProducto; etiqueta: string }[] = [
               }
             </span>
             <div class="imagen__campos">
+              <div class="imagen__subida">
+                <input
+                  #archivoImagen
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  hidden
+                  (change)="subirImagen(archivoImagen)"
+                />
+                <button type="button" class="fs-btn fs-btn--ghost fs-btn--sm" (click)="archivoImagen.click()" [disabled]="subiendoImagen()">
+                  <app-ui-icon name="upload" [size]="16" />
+                  {{ subiendoImagen() ? 'Subiendo foto…' : 'Subir foto desde tu computadora' }}
+                </button>
+                <small>JPG, PNG o WebP de hasta 5 MB.</small>
+                @if (errorImagen()) {
+                  <small class="fs-field-error" role="alert">{{ errorImagen() }}</small>
+                }
+              </div>
               <label class="fs-field">
-                <span>URL de la imagen</span>
+                <span>O pega el enlace de la imagen</span>
                 <input formControlName="imagenUrl" name="imagenUrl" placeholder="https://…" />
               </label>
               <label class="fs-switch">
@@ -385,6 +410,7 @@ const TAMANOS: { valor: TamanoProducto; etiqueta: string }[] = [
 })
 export class AdminProductsPage {
   private readonly api = inject(AdminDataService);
+  private readonly imagenes = inject(ImagenesService);
   private readonly auth = inject(AuthService);
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly ruta = inject(ActivatedRoute, { optional: true });
@@ -459,6 +485,8 @@ export class AdminProductsPage {
   });
 
   protected readonly componentes = this.fb.array<ComponenteForm>([]);
+  protected readonly subiendoImagen = signal(false);
+  protected readonly errorImagen = signal('');
 
   private readonly precioForm = signal({ precio: 1, referencia: null as number | null });
   protected readonly ahorro = computed(() => {
@@ -555,6 +583,27 @@ export class AdminProductsPage {
         descripcion: [c.descripcion, [Validators.required, Validators.maxLength(150)]],
       }),
     );
+  }
+
+  protected subirImagen(selector: HTMLInputElement): void {
+    const archivo = selector.files?.[0];
+    selector.value = '';
+    if (!archivo) return;
+    const error = validarImagen(archivo);
+    this.errorImagen.set(error ?? '');
+    if (error) return;
+    this.subiendoImagen.set(true);
+    this.imagenes.subir(archivo).subscribe({
+      next: (url) => {
+        this.form.controls.imagenUrl.setValue(url);
+        this.form.controls.imagenUrl.markAsDirty();
+        this.subiendoImagen.set(false);
+      },
+      error: (e: unknown) => {
+        this.subiendoImagen.set(false);
+        this.errorImagen.set(adminApiErrorMessage(e, 'No se pudo subir la foto. Inténtalo otra vez.'));
+      },
+    });
   }
 
   protected quitarComponente(indice: number): void {
@@ -661,6 +710,7 @@ export class AdminProductsPage {
 
   private abrirModal(): void {
     this.limpiarMensajes();
+    this.errorImagen.set('');
     this.modalAbierto.set(true);
   }
 

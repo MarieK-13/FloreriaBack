@@ -72,6 +72,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, CATALOGO).permitAll()
                         .requestMatchers(CATALOGO).hasRole(ADMINISTRADOR)
                         .requestMatchers("/api/usuarios/**").hasRole(ADMINISTRADOR)
+                        .requestMatchers("/api/imagenes/**").hasRole(ADMINISTRADOR)
                         .requestMatchers(HttpMethod.GET, "/api/pedidos/reportes/**").hasRole(ADMINISTRADOR)
                         .requestMatchers(HttpMethod.GET, "/api/pedidos").hasAnyRole(ADMINISTRADOR, OPERARIO)
                         .requestMatchers(HttpMethod.PATCH, "/api/pedidos/*/estado").hasAnyRole(ADMINISTRADOR, OPERARIO)
