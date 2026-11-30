@@ -18,4 +18,12 @@ export const BRAND_CONFIG = {
     minutosParaPagar: 120,
     diasParaRecoger: 1,
   },
+  asesor: {
+    nombre: 'Asesora FloriaSmart',
+    whatsapp: '51956123456',
+  },
 } as const;
+
+export function enlaceWhatsapp(mensaje: string): string {
+  return `https://wa.me/${BRAND_CONFIG.asesor.whatsapp}?text=${encodeURIComponent(mensaje)}`;
+}

@@ -144,6 +144,7 @@ export class AdminLayoutPage implements OnInit {
         { ruta: '/admin', etiqueta: 'Resumen', icono: 'grid' },
         { ruta: '/admin/pedidos', etiqueta: 'Pedidos', icono: 'clipboard', contador: this.pagosPorValidar, tono: 'warning' },
         { ruta: '/admin/inventario', etiqueta: 'Inventario', icono: 'package', contador: this.alertasStock, tono: 'danger' },
+        { ruta: '/admin/cotizaciones', etiqueta: 'Cotizaciones', icono: 'chat' },
       ],
     };
     const tienda: GrupoMenu = {

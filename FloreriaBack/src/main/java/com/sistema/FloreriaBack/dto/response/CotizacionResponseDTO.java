@@ -20,4 +20,12 @@ public class CotizacionResponseDTO {
     private BigDecimal presupuesto;
     private EstadoCotizacion estado;
     private List<ItemCotizacionResponseDTO> items;
+    private String clienteNombre;
+    private String clienteEmail;
+    private String clienteTelefono;
+
+    public CotizacionResponseDTO(UUID id, LocalDateTime fechaCreacion, BigDecimal total, String mensajeCliente,
+                                 BigDecimal presupuesto, EstadoCotizacion estado, List<ItemCotizacionResponseDTO> items) {
+        this(id, fechaCreacion, total, mensajeCliente, presupuesto, estado, items, null, null, null);
+    }
 }

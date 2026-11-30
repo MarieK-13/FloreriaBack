@@ -8,6 +8,7 @@ import com.sistema.FloreriaBack.dto.response.CotizacionResponseDTO;
 import com.sistema.FloreriaBack.dto.response.ItemCotizacionResponseDTO;
 import com.sistema.FloreriaBack.model.Cotizacion;
 import com.sistema.FloreriaBack.model.ItemCotizacion;
+import com.sistema.FloreriaBack.model.Usuario;
 
 import org.springframework.stereotype.Component;
 
@@ -27,7 +28,16 @@ public class CotizacionMapper {
                 entity.getMensajeCliente(),
                 entity.getPresupuesto(),
                 entity.getEstado(),
-                itemsDTO);
+                itemsDTO,
+                entity.getUsuario() != null ? nombreCompleto(entity.getUsuario()) : null,
+                entity.getUsuario() != null ? entity.getUsuario().getEmail() : null,
+                entity.getUsuario() != null ? entity.getUsuario().getTelefono() : null);
+    }
+
+    private String nombreCompleto(Usuario usuario) {
+        return usuario.getApellidos() == null || usuario.getApellidos().isBlank()
+                ? usuario.getNombre()
+                : usuario.getNombre() + " " + usuario.getApellidos();
     }
 
     private ItemCotizacionResponseDTO toItemResponseDTO(ItemCotizacion entity) {

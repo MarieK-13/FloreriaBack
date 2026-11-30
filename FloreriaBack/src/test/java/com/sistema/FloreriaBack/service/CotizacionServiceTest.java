@@ -108,6 +108,22 @@ class CotizacionServiceTest {
     }
 
     @Test
+    @DisplayName("La cotización creada devuelve los datos de contacto del cliente")
+    void crearCotizacion_DevuelveDatosDelCliente() {
+        usuario.setApellidos("Quispe");
+        usuario.setTelefono("+51987654321");
+        when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.of(usuario));
+        when(productoRepository.findById(productoId)).thenReturn(Optional.of(producto));
+        when(cotizacionRepository.save(any(Cotizacion.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        CotizacionResponseDTO resultado = cotizacionService.crearCotizacion(requestDTO);
+
+        assertEquals("Maria Lopez Quispe", resultado.getClienteNombre());
+        assertEquals("maria@example.com", resultado.getClienteEmail());
+        assertEquals("+51987654321", resultado.getClienteTelefono());
+    }
+
+    @Test
     @DisplayName("Debe lanzar ResourceNotFoundException si el usuario no existe")
     void crearCotizacion_UsuarioNoEncontrado_LanzaExcepcion() {
         when(usuarioRepository.findById(usuarioId)).thenReturn(Optional.empty());

@@ -139,6 +139,12 @@ export const routes: Routes = [
           import('./features/admin/pages/admin-festividades.page').then((m) => m.AdminFestividadesPage),
       },
       {
+        path: 'cotizaciones',
+        title: 'Cotizaciones | Panel',
+        loadComponent: () =>
+          import('./features/admin/pages/admin-cotizaciones.page').then((m) => m.AdminCotizacionesPage),
+      },
+      {
         path: 'banners',
         title: 'Banners | Panel',
         loadComponent: () => import('./features/admin/pages/admin-banners.page').then((m) => m.AdminBannersPage),
