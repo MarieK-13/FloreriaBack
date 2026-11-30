@@ -61,11 +61,11 @@ describe('FlowersChat', () => {
       fixture.detectChanges();
     };
 
-    clic('Cotizar un arreglo');
+    clic('💐 Personalizar mi arreglo');
+    avanzar();
+    clic('🌷 Entre S/ 50 y S/ 100');
     avanzar();
     clic('Amor');
-    avanzar();
-    clic('Hasta S/ 80');
     avanzar();
 
     const productos = fixture.nativeElement.querySelectorAll('.producto');
@@ -98,7 +98,75 @@ describe('FlowersChat', () => {
     expect(fixture.nativeElement.querySelector('.ticket').textContent).toContain('ABCD1234');
     const whatsapp = Array.from(fixture.nativeElement.querySelectorAll('a')).find((a) => (a as HTMLElement).textContent?.includes('WhatsApp')) as HTMLAnchorElement;
     expect(decodeURIComponent(whatsapp.href)).toContain('Código: ABCD1234');
-    expect(JSON.parse(sessionStorage.getItem('floriasmart.flowers')!).paso).toBe('listo');
+    expect(JSON.parse(sessionStorage.getItem('floriasmart.flowers.v2')!).paso).toBe('listo');
+    fixture.nativeElement.remove();
+  });
+
+  async function abrir() {
+    const fixture = TestBed.createComponent(FlowersChat);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.lanzador') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    http.expectOne(`${API_BASE_URL}/productos`).flush(PRODUCTOS);
+    http.expectOne(`${API_BASE_URL}/categorias`).flush([]);
+    http.expectOne(`${API_BASE_URL}/detalle-productos`).flush([]);
+    http.expectOne(`${API_BASE_URL}/ocasiones`).flush([{ id: 'o1', nombre: 'Amor' }, { id: 'o2', nombre: 'Cumpleaños' }, { id: 'o3', nombre: 'Graduación' }]);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('muestra el menú principal de cuatro opciones y la vitrina real de cumpleaños', async () => {
+    const fixture = await abrir();
+    const menu = Array.from(fixture.nativeElement.querySelectorAll('.opcion')).map((b) => (b as HTMLElement).textContent?.trim());
+    expect(menu).toEqual(['🌹 Catálogo y precios', '💐 Personalizar mi arreglo', '📦 Consultar mi pedido', '➕ Más servicios']);
+
+    clic('🌹 Catálogo y precios');
+    vi.advanceTimersByTime(500);
+    fixture.detectChanges();
+    clic('🎂 Cumpleaños');
+    vi.advanceTimersByTime(500);
+    fixture.detectChanges();
+
+    const vitrina = fixture.nativeElement.querySelectorAll('.vitrina__item');
+    expect(vitrina.length).toBe(1);
+    expect(vitrina[0].textContent).toContain('Box de tulipanes');
+    expect(fixture.nativeElement.querySelectorAll('.opciones .opcion').length).toBeLessThanOrEqual(4);
+    fixture.nativeElement.remove();
+  });
+
+  it('entiende texto libre sin importar mayúsculas ni tildes y avisa cuando no entiende', async () => {
+    const fixture = await abrir();
+    const escribir = (texto: string) => {
+      const input = fixture.nativeElement.querySelector('.panel__entrada input') as HTMLInputElement;
+      input.value = texto;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      (fixture.nativeElement.querySelector('.panel__entrada') as HTMLFormElement).dispatchEvent(new Event('submit'));
+      vi.advanceTimersByTime(500);
+      fixture.detectChanges();
+    };
+
+    escribir('¿CÓMO PUEDO PAGAR?');
+    expect(fixture.nativeElement.textContent).toContain('Yape, Plin y transferencia');
+
+    escribir('xyz');
+    expect(fixture.nativeElement.textContent).toContain('no logré entender');
+    fixture.nativeElement.remove();
+  });
+
+  it('consulta el estado real de los pedidos del cliente', async () => {
+    const fixture = await abrir();
+    clic('📦 Consultar mi pedido');
+    http.expectOne(`${API_BASE_URL}/pedidos/mis-pedidos`).flush([
+      { id: 'abc123ff-0000', fechaPedido: '2026-11-29T10:00:00', total: 89.9, estado: 'LISTO_PARA_RECOJO', codigoRecojo: 'K7P2QX', fechaRecojo: '2026-11-30', franjaHoraria: 'TARDE', detalles: [] },
+    ]);
+    fixture.detectChanges();
+
+    const pedido = fixture.nativeElement.querySelector('.pedido') as HTMLElement;
+    expect(pedido.textContent).toContain('FS-ABC123');
+    expect(pedido.textContent).toContain('Listo para recoger');
+    expect(pedido.textContent).toContain('K7P2QX');
     fixture.nativeElement.remove();
   });
 });
