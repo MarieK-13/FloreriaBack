@@ -51,7 +51,7 @@ interface DayMoment {
           </div>
           <div class="collage-secondary">
             <img
-              src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80"
+              src="https://images.unsplash.com/photo-1582794543139-8ac9cb0f7b11?auto=format&fit=crop&w=600&q=80"
               alt=""
             />
           </div>
@@ -262,7 +262,7 @@ export class GaleriaPage {
       caption: 'Tallos seleccionados de corte largo con tarjeta dedicatoria sellada.',
       hashtags: ['#RosasRojas', '#FloriaSmart'],
       likes: 418,
-      imageUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=700&q=80',
+      imageUrl: 'https://images.unsplash.com/photo-1559563362-c667ba5f5480?auto=format&fit=crop&w=700&q=80',
       location: 'San Isidro, Ica',
     },
     {

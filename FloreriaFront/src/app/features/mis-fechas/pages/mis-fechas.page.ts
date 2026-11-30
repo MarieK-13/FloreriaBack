@@ -547,7 +547,7 @@ export class MisFechasPage implements OnInit {
       categoria: 'Romántico',
       precio: 145,
       imagenUrl:
-        'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
+        'https://images.unsplash.com/photo-1559563362-c667ba5f5480?auto=format&fit=crop&w=600&q=80',
       esReal: false,
     },
     {
