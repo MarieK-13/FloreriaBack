@@ -154,6 +154,7 @@ export class AdminLayoutPage implements OnInit {
         items: [
           { ruta: '/admin/productos', etiqueta: 'Productos', icono: 'flower' },
           { ruta: '/admin/categorias', etiqueta: 'Categorías y packs', icono: 'tag' },
+          { ruta: '/admin/colores-ocasiones', etiqueta: 'Colores y ocasiones', icono: 'sparkle' },
           { ruta: '/admin/festividades', etiqueta: 'Calendario', icono: 'calendar' },
         ],
       },

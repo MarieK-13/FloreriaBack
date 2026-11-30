@@ -140,6 +140,26 @@ export class AdminDataService {
       .pipe(catchError(() => of([])));
   }
 
+  saveColor(id: string | null, payload: Omit<CatalogColor, 'id'>) {
+    return id
+      ? this.http.put<CatalogColor>(`${API_BASE_URL}/colores/${id}`, payload)
+      : this.http.post<CatalogColor>(`${API_BASE_URL}/colores`, payload);
+  }
+
+  deleteColor(id: string) {
+    return this.http.delete<void>(`${API_BASE_URL}/colores/${id}`);
+  }
+
+  saveOccasion(id: string | null, payload: Omit<CatalogOccasion, 'id'>) {
+    return id
+      ? this.http.put<CatalogOccasion>(`${API_BASE_URL}/ocasiones/${id}`, payload)
+      : this.http.post<CatalogOccasion>(`${API_BASE_URL}/ocasiones`, payload);
+  }
+
+  deleteOccasion(id: string) {
+    return this.http.delete<void>(`${API_BASE_URL}/ocasiones/${id}`);
+  }
+
   saveCategory(id: string | null, payload: Pick<CategoriaAdmin, 'nombre' | 'descripcion'>) {
     return id
       ? this.http.put<CategoriaAdmin>(`${API_BASE_URL}/categorias/${id}`, payload)

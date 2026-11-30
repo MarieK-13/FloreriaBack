@@ -125,6 +125,13 @@ export const routes: Routes = [
           import('./features/admin/pages/admin-categories.page').then((m) => m.AdminCategoriesPage),
       },
       {
+        path: 'colores-ocasiones',
+        title: 'Colores y ocasiones | Panel',
+        canActivate: [roleGuard('ADMINISTRADOR')],
+        loadComponent: () =>
+          import('./features/admin/pages/admin-atributos.page').then((m) => m.AdminAtributosPage),
+      },
+      {
         path: 'festividades',
         title: 'Calendario | Panel',
         canActivate: [roleGuard('ADMINISTRADOR')],
