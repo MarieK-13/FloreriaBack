@@ -15,6 +15,7 @@ public class BannerMapper {
                 .enlace(dto.getEnlace())
                 .orden(dto.getOrden() != null ? dto.getOrden() : 0)
                 .activo(dto.getActivo() != null ? dto.getActivo() : true)
+                .mostrarTexto(dto.getMostrarTexto() != null ? dto.getMostrarTexto() : true)
                 .build();
     }
 
@@ -29,6 +30,9 @@ public class BannerMapper {
         if (dto.getActivo() != null) {
             banner.setActivo(dto.getActivo());
         }
+        if (dto.getMostrarTexto() != null) {
+            banner.setMostrarTexto(dto.getMostrarTexto());
+        }
     }
 
     public BannerResponseDTO toResponseDTO(Banner banner) {
@@ -40,6 +44,7 @@ public class BannerMapper {
                 .enlace(banner.getEnlace())
                 .orden(banner.getOrden())
                 .activo(banner.getActivo())
+                .mostrarTexto(!Boolean.FALSE.equals(banner.getMostrarTexto()))
                 .build();
     }
 }

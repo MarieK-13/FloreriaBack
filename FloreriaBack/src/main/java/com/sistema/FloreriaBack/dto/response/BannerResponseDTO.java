@@ -17,4 +17,5 @@ public class BannerResponseDTO {
     private String enlace;
     private Integer orden;
     private Boolean activo;
+    private Boolean mostrarTexto;
 }

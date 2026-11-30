@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
+import { FestividadesService } from '../../../core/services/festividades.service';
+import { Festividad } from '../../../shared/models/festividad.model';
 import { InfoTip } from '../../../shared/components/panel/info-tip';
 import { Modal } from '../../../shared/components/panel/modal';
 import { UiIcon } from '../../../shared/components/ui-icon/ui-icon';
@@ -18,6 +20,10 @@ const ESTADOS: Record<Estado, { etiqueta: string; tono: string }> = {
 };
 const MAX_DESCRIPCION = 500;
 const FECHA = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+function normalizar(texto: string): string {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+}
 
 function hoyIso(): string {
   const d = new Date();
@@ -38,12 +44,19 @@ function rangoValido(grupo: AbstractControl): ValidationErrors | null {
       <header class="fs-head">
         <div>
           <h1>Campañas</h1>
-          <p>Descuentos por temporada que aparecen en la portada y se aplican al cobrar los arreglos incluidos.</p>
+          <p>Descuentos con fecha de inicio y fin que se cobran en los arreglos que elijas.</p>
         </div>
         <div class="fs-head__actions">
           <button type="button" class="fs-btn" (click)="nueva()"><app-ui-icon name="plus" [size]="16" /> Nueva campaña</button>
         </div>
       </header>
+
+      <p class="fs-alert fs-alert--info diferencia">
+        El <strong>Calendario</strong> guarda las fechas que se repiten cada año (Navidad, Día de la Madre) para el
+        contador de la portada y los recordatorios, sin cambiar precios. Una <strong>campaña</strong> es la oferta
+        concreta de un año: tiene descuento y arreglos. Mientras una campaña está en curso, la portada la muestra en
+        lugar de la fecha del calendario.
+      </p>
 
       @if (mensajeExito()) {
         <p class="fs-alert fs-alert--success" role="status">{{ mensajeExito() }}</p>
@@ -99,6 +112,20 @@ function rangoValido(grupo: AbstractControl): ValidationErrors | null {
       <form id="form-campana" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
         @if (mensajeError()) {
           <p class="fs-alert fs-alert--error" role="alert">{{ mensajeError() }}</p>
+        }
+        @if (!editando() && festividades().length) {
+          <div class="desde-calendario">
+            <label class="fs-field">
+              <span>Partir de una fecha del calendario</span>
+              <select class="fs-select" (change)="usarFestividad($any($event.target).value)" aria-describedby="ayuda-calendario">
+                <option value="">Sin fecha del calendario</option>
+                @for (f of festividades(); track f.id) {
+                  <option [value]="f.id">{{ f.nombre }} · {{ rangoFestividad(f) }}</option>
+                }
+              </select>
+            </label>
+            <small id="ayuda-calendario">Rellena el nombre, las fechas, la foto y marca los arreglos de esa ocasión. Puedes cambiar todo después.</small>
+          </div>
         }
         <fieldset class="fs-form-section">
           <legend>Datos de la campaña</legend>
@@ -211,6 +238,8 @@ function rangoValido(grupo: AbstractControl): ValidationErrors | null {
 export class AdminCampanasPage {
   private readonly api = inject(AdminDataService);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly calendario = inject(FestividadesService);
+  protected readonly festividades = signal<Festividad[]>([]);
 
   protected readonly estados = ESTADOS;
   protected readonly maxDescripcion = MAX_DESCRIPCION;
@@ -271,6 +300,27 @@ export class AdminCampanasPage {
 
   protected rango(c: CampaignSummary): string {
     return `${FECHA.format(new Date(c.fechaInicio))} – ${FECHA.format(new Date(c.fechaFin))}`;
+  }
+
+  protected rangoFestividad(f: Festividad): string {
+    return `${FECHA.format(new Date(f.proximaFechaInicio))} – ${FECHA.format(new Date(f.proximaFechaFin))}`;
+  }
+
+  protected usarFestividad(id: string): void {
+    const f = this.festividades().find((x) => x.id === id);
+    if (!f) return;
+    const anio = f.proximaFechaInicio.slice(0, 4);
+    const actual = this.form.getRawValue();
+    this.form.patchValue({
+      nombre: `${f.nombre} ${anio}`.slice(0, 100),
+      fechaInicio: f.proximaFechaInicio,
+      fechaFin: f.proximaFechaFin,
+      descripcion: actual.descripcion || (f.descripcion ?? '').slice(0, MAX_DESCRIPCION),
+      imagenUrl: actual.imagenUrl || (f.imagenUrl ?? ''),
+    });
+    const ocasion = normalizar(f.ocasion ?? f.nombre);
+    const deLaOcasion = this.productos().filter((p) => (p.ocasiones ?? []).some((o) => normalizar(o) === ocasion));
+    if (deLaOcasion.length) this.seleccion.set(new Set(deLaOcasion.map((p) => p.id)));
   }
 
   protected alternarProducto(id: string): void {
@@ -376,9 +426,14 @@ export class AdminCampanasPage {
 
   private cargar(): void {
     this.cargando.set(true);
-    forkJoin({ campanas: this.api.listCampaigns(), productos: this.api.listProducts() }).subscribe({
-      next: ({ campanas, productos }) => {
+    forkJoin({
+      campanas: this.api.listCampaigns(),
+      productos: this.api.listProducts(),
+      festividades: this.calendario.listar().pipe(catchError(() => of<Festividad[]>([]))),
+    }).subscribe({
+      next: ({ campanas, productos, festividades }) => {
         this.campanas.set(campanas);
+        this.festividades.set(festividades.filter((f) => f.activa).sort((a, b) => a.diasRestantes - b.diasRestantes));
         this.productos.set([...productos].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')));
         this.cargando.set(false);
       },

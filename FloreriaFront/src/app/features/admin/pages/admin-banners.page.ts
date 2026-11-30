@@ -87,12 +87,14 @@ const ENLACE_VALIDO = /^(\/[^\s]*|https?:\/\/[^\s]+)?$/;
         <div class="vista-previa" [class.vista-previa--vacia]="!form.controls.imagenUrl.value">
           @if (form.controls.imagenUrl.value) {
             <img [src]="form.controls.imagenUrl.value" alt="Vista previa del banner" />
+            @if (form.controls.mostrarTexto.value) {
             <div class="vista-previa__texto">
               <strong>{{ form.controls.titulo.value || 'Título del banner' }}</strong>
               @if (form.controls.subtitulo.value) {
                 <span>{{ form.controls.subtitulo.value }}</span>
               }
             </div>
+            }
           } @else {
             <app-ui-icon name="image" [size]="28" />
             <span>Aquí verás cómo queda en la portada</span>
@@ -130,6 +132,14 @@ const ENLACE_VALIDO = /^(\/[^\s]*|https?:\/\/[^\s]+)?$/;
               {{ form.controls.activo.value ? 'Visible en la portada' : 'Oculto' }}
             </label>
           </div>
+          <div class="fs-field fs-span-all">
+            <span>Texto sobre la foto</span>
+            <label class="fs-switch">
+              <input type="checkbox" formControlName="mostrarTexto" />
+              {{ form.controls.mostrarTexto.value ? 'Mostrar título y subtítulo' : 'Solo la foto' }}
+            </label>
+            <small>Apágalo si la imagen ya trae su propio texto, así no se tapan.</small>
+          </div>
         </div>
       </form>
       <ng-container modal-pie>
@@ -162,6 +172,7 @@ export class AdminBannersPage {
     enlace: ['', [Validators.maxLength(250), Validators.pattern(ENLACE_VALIDO)]],
     imagenUrl: ['', Validators.required],
     activo: [true],
+    mostrarTexto: [true],
   });
 
   constructor() {
@@ -170,7 +181,7 @@ export class AdminBannersPage {
 
   protected nuevo(): void {
     this.editando.set(null);
-    this.form.reset({ titulo: '', subtitulo: '', enlace: '', imagenUrl: '', activo: true });
+    this.form.reset({ titulo: '', subtitulo: '', enlace: '', imagenUrl: '', activo: true, mostrarTexto: true });
     this.abrirModal();
   }
 
@@ -182,6 +193,7 @@ export class AdminBannersPage {
       enlace: banner.enlace ?? '',
       imagenUrl: banner.imagenUrl,
       activo: banner.activo,
+      mostrarTexto: banner.mostrarTexto !== false,
     });
     this.abrirModal();
   }
@@ -208,6 +220,7 @@ export class AdminBannersPage {
         enlace: v.enlace.trim() || null,
         imagenUrl: v.imagenUrl,
         activo: v.activo,
+        mostrarTexto: v.mostrarTexto,
         orden: actual?.orden ?? siguienteOrden,
       })
       .subscribe({

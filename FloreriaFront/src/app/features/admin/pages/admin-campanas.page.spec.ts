@@ -28,6 +28,7 @@ describe('AdminCampanasPage', () => {
     fixture.detectChanges();
     http.expectOne(`${API_BASE_URL}/campanas`).flush(campanas);
     http.expectOne(`${API_BASE_URL}/productos`).flush(PRODUCTOS);
+    http.expectOne(`${API_BASE_URL}/festividades`).flush([]);
     await fixture.whenStable();
     fixture.detectChanges();
     return fixture;
@@ -79,6 +80,7 @@ describe('AdminCampanasPage', () => {
     peticion.flush({});
     http.expectOne(`${API_BASE_URL}/campanas`).flush([]);
     http.expectOne(`${API_BASE_URL}/productos`).flush(PRODUCTOS);
+    http.expectOne(`${API_BASE_URL}/festividades`).flush([]);
   });
 
   it('no deja guardar si la fecha de fin es anterior al inicio', async () => {

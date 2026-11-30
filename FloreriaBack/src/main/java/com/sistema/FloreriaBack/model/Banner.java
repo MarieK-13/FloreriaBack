@@ -37,4 +37,7 @@ public class Banner {
     @Builder.Default
     @Column(nullable = false)
     private Boolean activo = true;
+
+    @Column(name = "mostrar_texto")
+    private Boolean mostrarTexto;
 }

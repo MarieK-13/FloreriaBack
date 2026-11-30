@@ -31,7 +31,7 @@ const DIAS_PROXIMAS = 60;
       <header class="fs-head">
         <div>
           <h1>Calendario</h1>
-          <p>Festividades que se repiten cada año y alimentan la cuenta regresiva de la tienda.</p>
+          <p>Fechas que se repiten cada año: alimentan la cuenta regresiva de la portada y los recordatorios. No cambian precios; para un descuento crea una campaña a partir de la fecha.</p>
         </div>
         <div class="fs-head__actions">
           <button type="button" class="fs-btn" (click)="nueva()"><app-ui-icon name="plus" [size]="16" /> Nueva festividad</button>

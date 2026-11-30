@@ -1,15 +1,17 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Contador } from '../../../shared/directives/contador';
+import { Reveal } from '../../../shared/directives/reveal';
 import { SectionHeading } from '../../../shared/components/section-heading/section-heading';
 import { UiButton } from '../../../shared/components/ui-button/ui-button';
 
 @Component({
   selector: 'app-nosotros-page',
-  imports: [RouterLink, SectionHeading, UiButton],
+  imports: [Contador, Reveal, RouterLink, SectionHeading, UiButton],
   template: `
     <div class="about-page page-width">
       <section class="about-hero" aria-labelledby="about-title">
-        <div class="about-copy">
+        <div class="about-copy fs-stagger">
           <span class="eyebrow-pill">✿ Taller floral en Ica</span>
           <h1 id="about-title">Artesanía floral hecha a mano, con <em>alma</em></h1>
           <p>
@@ -45,22 +47,23 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
       </section>
 
       <section class="stats-bar" aria-label="Nuestra trayectoria en números">
-        @for (stat of stats; track stat.label) {
-          <div class="stat-item">
-            <strong>{{ stat.number }}</strong>
+        @for (stat of stats; track stat.label; let i = $index) {
+          <div class="stat-item" [appReveal]="i * 110" revealEfecto="rebote">
+            <strong [appContador]="stat.number">{{ stat.number }}</strong>
             <span>{{ stat.label }}</span>
           </div>
         }
       </section>
 
-      <section class="steps-section" aria-labelledby="steps-title">
+      <section class="steps-section" aria-labelledby="steps-title" appReveal>
         <app-section-heading
           headingId="steps-title"
           title="Cómo trabajamos"
           subtitle="Un proceso simple, cercano y pensado para que regalar sea un placer."
         />
         <div class="steps-grid">
-          @for (step of steps; track step.number) {
+          @for (step of steps; track step.number; let i = $index) {
+            <div [appReveal]="i * 130" revealEfecto="rebote">
             <article class="step-card">
               <span class="step-watermark" aria-hidden="true">{{ step.number }}</span>
               <div class="step-top">
@@ -70,29 +73,32 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
               <h3>{{ step.title }}</h3>
               <p>{{ step.description }}</p>
             </article>
+            </div>
           }
         </div>
       </section>
 
-      <section class="values-section" aria-labelledby="values-title">
+      <section class="values-section" aria-labelledby="values-title" appReveal>
         <app-section-heading
           headingId="values-title"
           title="Lo que nos hace diferentes"
           subtitle="Cuidamos desde la selección del tallo hasta el momento en que toca la puerta."
         />
         <div class="values-grid">
-          @for (value of values; track value.title) {
+          @for (value of values; track value.title; let i = $index) {
+            <div [appReveal]="i * 130" revealEfecto="rebote">
             <article class="value-card">
               <span class="value-icon" aria-hidden="true">{{ value.icon }}</span>
               <h2>{{ value.title }}</h2>
               <p>{{ value.description }}</p>
             </article>
+            </div>
           }
         </div>
       </section>
 
       <section id="visitanos" class="visit-unified" aria-labelledby="visit-title">
-        <div class="visit-info">
+        <div class="visit-info" appReveal revealEfecto="izquierda">
           <span class="eyebrow">Ven a conocernos</span>
           <h2 id="visit-title">Visítanos en nuestro taller</h2>
           <p class="visit-intro">
@@ -143,7 +149,7 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
           </a>
         </div>
 
-        <div class="visit-map">
+        <div class="visit-map" [appReveal]="150" revealEfecto="derecha">
           <iframe
             title="Ubicación de FloriaSmart en Ica"
             src="https://www.openstreetmap.org/export/embed.html?bbox=-75.7420%2C-14.0750%2C-75.7180%2C-14.0580&layer=mapnik&marker=-14.0678%2C-75.7286"

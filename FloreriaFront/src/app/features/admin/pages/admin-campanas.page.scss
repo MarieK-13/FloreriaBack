@@ -237,3 +237,23 @@
     animation: none;
   }
 }
+
+.diferencia {
+  margin-bottom: $space-4;
+  line-height: 1.5;
+}
+
+.desde-calendario {
+  display: grid;
+  gap: 4px;
+  margin-bottom: $space-4;
+  padding: $space-3;
+  border: 1px dashed var(--color-brand);
+  border-radius: 12px;
+  background: var(--color-brand-soft);
+
+  small {
+    color: var(--color-muted);
+    font-size: 0.78rem;
+  }
+}

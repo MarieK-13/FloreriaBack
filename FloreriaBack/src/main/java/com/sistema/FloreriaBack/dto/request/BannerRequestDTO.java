@@ -26,4 +26,9 @@ public class BannerRequestDTO {
 
     private Integer orden;
     private Boolean activo;
+    private Boolean mostrarTexto;
+
+    public BannerRequestDTO(String titulo, String subtitulo, String imagenUrl, String enlace, Integer orden, Boolean activo) {
+        this(titulo, subtitulo, imagenUrl, enlace, orden, activo, null);
+    }
 }

@@ -80,6 +80,7 @@
 }
 
 .circle-frame {
+  animation: fs-rebote-entrada 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both;
   aspect-ratio: 1 / 1;
   background: linear-gradient(135deg, #fff, #f7d9e2);
   border: 2px dashed rgb(23 107 88 / 32%);
@@ -89,6 +90,7 @@
 }
 
 .about-photo-circle {
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
   aspect-ratio: 1 / 1;
   border-radius: 50%;
   box-shadow: 0 20px 38px -18px rgb(15 76 62 / 42%);
@@ -99,6 +101,9 @@
 }
 
 .floating-badge {
+  animation:
+    fs-rebote-entrada 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.6s both,
+    fs-flotar 4.5s ease-in-out 1.5s infinite;
   background: #fff;
   border: 1px solid var(--color-border);
   border-radius: 1rem;
@@ -121,6 +126,7 @@
 }
 
 .badge-dot {
+  animation: ping-verde 1.8s ease-out infinite;
   background: #22c55e;
   border-radius: 50%;
   box-shadow: 0 0 0 3px rgb(34 197 94 / 22%);
@@ -129,6 +135,7 @@
 }
 
 .floating-badge--bottom {
+  animation-delay: 0.85s, 2.2s;
   bottom: 0.6rem;
   left: -0.6rem;
   padding: 0.65rem 1rem;
@@ -510,4 +517,44 @@
   .about-media {
     flex-direction: column;
   }
+}
+
+.about-media:hover .about-photo-circle {
+  transform: scale(1.04) rotate(-2deg);
+}
+
+@keyframes ping-verde {
+  0% {
+    box-shadow: 0 0 0 0 rgb(34 197 94 / 45%);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgb(34 197 94 / 0%);
+  }
+}
+
+.step-card,
+.value-card {
+  height: 100%;
+}
+
+.step-card:hover .step-icon,
+.value-card:hover .value-icon {
+  animation: fs-balanceo 0.6s ease;
+}
+
+.step-card:hover .step-watermark {
+  color: rgb(23 107 88 / 14%);
+  transform: scale(1.12);
+}
+
+.step-watermark {
+  transition: color 0.3s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.value-card:hover {
+  transform: translateY(-5px);
+}
+
+.stat-item strong {
+  font-variant-numeric: tabular-nums;
 }

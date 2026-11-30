@@ -1,4 +1,5 @@
-import { Component, ElementRef, signal, ViewChild } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, HostListener, inject, signal, ViewChild } from '@angular/core';
+import { Reveal } from '../../../shared/directives/reveal';
 import { RouterLink } from '@angular/router';
 import { SectionHeading } from '../../../shared/components/section-heading/section-heading';
 import { UiButton } from '../../../shared/components/ui-button/ui-button';
@@ -11,6 +12,7 @@ interface InstaPost {
   hashtags: string[];
   likes: number;
   liked?: boolean;
+  burst?: number;
   imageUrl: string;
   location: string;
 }
@@ -24,11 +26,11 @@ interface DayMoment {
 
 @Component({
   selector: 'app-galeria-page',
-  imports: [RouterLink, SectionHeading, UiButton],
+  imports: [Reveal, RouterLink, SectionHeading, UiButton],
   template: `
     <div class="gallery-page gallery-bounds">
       <section class="gallery-hero" aria-labelledby="gallery-title">
-        <div class="hero-copy">
+        <div class="hero-copy fs-stagger">
           <span class="eyebrow-pill">✿ Diario botánico · Ica</span>
           <h1 id="gallery-title">Historias contadas en <em>pétalos</em></h1>
           <p>
@@ -57,7 +59,7 @@ interface DayMoment {
         </div>
       </section>
 
-      <section class="insta-section" aria-labelledby="insta-title">
+      <section class="insta-section" aria-labelledby="insta-title" appReveal>
         <div class="section-header-row">
           <div>
             <span class="eyebrow">Entregas con propósito</span>
@@ -85,7 +87,8 @@ interface DayMoment {
         </div>
 
         <div #carouselTrack class="insta-carousel">
-          @for (post of instaPosts(); track post.id) {
+          @for (post of instaPosts(); track post.id; let i = $index) {
+            <div class="insta-slot" [appReveal]="i * 110" revealEfecto="rebote">
             <article class="insta-card">
               <header class="insta-card__header">
                 <div class="insta-avatar" aria-hidden="true">✿</div>
@@ -96,8 +99,13 @@ interface DayMoment {
                 <span class="purpose-chip">{{ post.purpose }}</span>
               </header>
 
-              <div class="insta-card__photo">
+              <div class="insta-card__photo" (dblclick)="darLike(post.id)" title="Doble clic para darle me gusta">
                 <img [src]="post.imageUrl" [alt]="post.title" loading="lazy" />
+                @if (post.burst) {
+                  @for (b of [post.burst]; track b) {
+                    <span class="like-burst" aria-hidden="true">♥</span>
+                  }
+                }
               </div>
 
               <div class="insta-card__actions">
@@ -106,6 +114,7 @@ interface DayMoment {
                     type="button"
                     class="icon-btn"
                     [class.is-liked]="post.liked"
+                    [class.late]="post.liked"
                     [attr.aria-label]="post.liked ? 'Quitar me gusta' : 'Dar me gusta'"
                     (click)="toggleLike(post.id)"
                   >
@@ -125,7 +134,12 @@ interface DayMoment {
               </div>
 
               <div class="insta-card__body">
-                <p class="likes-count">{{ post.likes }} Me gusta</p>
+                <p class="likes-count">
+                  @for (n of [post.likes]; track n) {
+                    <span class="likes-num">{{ n }}</span>
+                  }
+                  Me gusta
+                </p>
                 <p class="post-caption">
                   <strong>{{ post.title }}</strong> {{ post.caption }}
                 </p>
@@ -136,11 +150,12 @@ interface DayMoment {
                 </p>
               </div>
             </article>
+            </div>
           }
         </div>
       </section>
 
-      <section class="day-strip-section" aria-labelledby="day-title">
+      <section class="day-strip-section" aria-labelledby="day-title" appReveal>
         <div class="day-strip-header">
           <div class="day-strip-title-group">
             <h2 id="day-title">Detrás de cada pétalo</h2>
@@ -162,9 +177,20 @@ interface DayMoment {
         </div>
 
         <div class="day-strip-grid">
-          @for (moment of dayMoments; track moment.id) {
-            <figure class="day-tile">
+          @for (moment of dayMoments; track moment.id; let i = $index) {
+            <figure
+              class="day-tile"
+              [appReveal]="i * 90"
+              revealEfecto="rebote"
+              tabindex="0"
+              role="button"
+              [attr.aria-label]="'Ver foto: ' + moment.title"
+              (click)="abrir(i)"
+              (keydown.enter)="abrir(i)"
+              (keydown.space)="$event.preventDefault(); abrir(i)"
+            >
               <img [src]="moment.imageUrl" [alt]="moment.title" loading="lazy" />
+              <span class="day-tile__zoom" aria-hidden="true">⤢</span>
               <figcaption class="day-tile__caption">
                 <strong>{{ moment.title }}</strong>
                 <span>{{ moment.subtitle }}</span>
@@ -174,7 +200,7 @@ interface DayMoment {
         </div>
       </section>
 
-      <section class="gallery-cta">
+      <section class="gallery-cta" appReveal revealEfecto="rebote">
         <app-section-heading
           headingId="cta-gallery-title"
           title="¿Quieres que preparemos tu próximo detalle?"
@@ -193,6 +219,24 @@ interface DayMoment {
         </div>
       </section>
     </div>
+
+    @if (fotoAbierta(); as foto) {
+      <div class="lightbox" role="dialog" aria-modal="true" [attr.aria-label]="foto.title" (click)="cerrar()">
+        <button type="button" class="lightbox__cerrar" aria-label="Cerrar" (click)="cerrar()">✕</button>
+        <button type="button" class="lightbox__nav lightbox__nav--prev" aria-label="Foto anterior" (click)="$event.stopPropagation(); mover(-1)">‹</button>
+        @for (f of [foto]; track f.id) {
+          <figure class="lightbox__figura" (click)="$event.stopPropagation()">
+            <img [src]="f.imageUrl.replace('w=700', 'w=1400')" [alt]="f.title" />
+            <figcaption>
+              <strong>{{ f.title }}</strong>
+              <span>{{ f.subtitle }}</span>
+              <small>{{ (indiceAbierto() ?? 0) + 1 }} / {{ dayMoments.length }}</small>
+            </figcaption>
+          </figure>
+        }
+        <button type="button" class="lightbox__nav lightbox__nav--next" aria-label="Foto siguiente" (click)="$event.stopPropagation(); mover(1)">›</button>
+      </div>
+    }
   `,
   styleUrl: './galeria.page.scss',
 })
@@ -285,6 +329,49 @@ export class GaleriaPage {
       imageUrl: 'https://images.unsplash.com/photo-1523694576729-dc99e9c0f9b4?auto=format&fit=crop&w=700&q=80',
     },
   ];
+
+  protected readonly indiceAbierto = signal<number | null>(null);
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => (document.body.style.overflow = ''));
+  }
+  protected readonly fotoAbierta = computed(() => {
+    const i = this.indiceAbierto();
+    return i === null ? null : this.dayMoments[i];
+  });
+
+  protected abrir(indice: number): void {
+    this.indiceAbierto.set(indice);
+    document.body.style.overflow = 'hidden';
+  }
+
+  protected cerrar(): void {
+    this.indiceAbierto.set(null);
+    document.body.style.overflow = '';
+  }
+
+  protected mover(direccion: -1 | 1): void {
+    const total = this.dayMoments.length;
+    this.indiceAbierto.update((i) => (i === null ? null : (i + direccion + total) % total));
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  protected teclado(evento: KeyboardEvent): void {
+    if (this.indiceAbierto() === null) return;
+    if (evento.key === 'Escape') this.cerrar();
+    if (evento.key === 'ArrowRight') this.mover(1);
+    if (evento.key === 'ArrowLeft') this.mover(-1);
+  }
+
+  protected darLike(postId: number): void {
+    this.instaPosts.update((posts) =>
+      posts.map((post) =>
+        post.id === postId
+          ? { ...post, liked: true, likes: post.liked ? post.likes : post.likes + 1, burst: Date.now() }
+          : post,
+      ),
+    );
+  }
 
   protected scrollCarousel(direction: -1 | 1): void {
     const track = this.carouselTrack?.nativeElement;

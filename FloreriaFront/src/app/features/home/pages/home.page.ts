@@ -11,7 +11,7 @@ import { ProductCard } from '../../../shared/components/product-card/product-car
 import { SectionHeading } from '../../../shared/components/section-heading/section-heading';
 import { UiButton } from '../../../shared/components/ui-button/ui-button';
 
-const INTERVALO_CARRUSEL_MS = 6000;
+const INTERVALO_CARRUSEL_MS = 9000;
 const PASO_CARRUSEL_MS = 250;
 
 @Component({
@@ -84,17 +84,19 @@ const PASO_CARRUSEL_MS = 250;
             (click)="abrirBanner($event, banner.enlace)"
           >
             <img [src]="banner.imagenUrl" [alt]="banner.titulo" class="hero-banner-img" [attr.loading]="i === 0 ? 'eager' : 'lazy'" />
-            <span class="hero-banner-caption">
-              <strong>{{ banner.titulo }}</strong>
-              @if (banner.subtitulo) {
-                <small>{{ banner.subtitulo }}</small>
-              }
-            </span>
+            @if (banner.mostrarTexto !== false) {
+              <span class="hero-banner-caption">
+                <strong>{{ banner.titulo }}</strong>
+                @if (banner.subtitulo) {
+                  <small>{{ banner.subtitulo }}</small>
+                }
+              </span>
+            }
           </a>
         }
 
         @if (totalSlides() > 1) {
-          <div class="carousel-dots" [class.carousel-dots--sobre-foto]="currentSlide() !== 0">
+          <div class="carousel-dots" [class.carousel-dots--sobre-foto]="currentSlide() !== 0" [style.--duracion-slide]="intervalo + 'ms'">
             @for (item of slidesIndices(); track item) {
               <button
                 type="button"
@@ -292,6 +294,7 @@ export class HomePage implements OnInit {
 
   protected readonly currentSlide = signal(0);
   protected readonly pausado = signal(false);
+  protected readonly intervalo = INTERVALO_CARRUSEL_MS;
   protected readonly banners = this.bannerService.bannersActivos;
   protected readonly totalSlides = computed(() => this.banners().length + 1);
   protected readonly slidesIndices = computed(() => Array.from({ length: this.totalSlides() }, (_, i) => i));

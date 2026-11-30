@@ -8,6 +8,7 @@ import {
 } from '../../../core/services/mis-fechas.service';
 import { CatalogService } from '../../../features/catalogo/services/catalog.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { Product } from '../../../shared/models/product.model';
 
 const CLAVE_BORRADOR = 'floriasmart.fecha-pendiente';
 
@@ -24,6 +25,32 @@ interface CeldaCalendario {
   fechaIso: string | null;
   eventos: FechaCalculada[];
   esHoy: boolean;
+}
+
+const SINONIMOS: Record<string, string[]> = {
+  valentin: ['amor', 'aniversario'],
+  aniversario: ['amor'],
+  boda: ['amor', 'aniversario'],
+  novios: ['amor'],
+  mama: ['madre'],
+  papa: ['padre'],
+  bebe: ['nacimiento'],
+  pesame: ['condolencias'],
+  fallecimiento: ['condolencias'],
+};
+const PALABRAS_VACIAS = new Set(['dia', 'del', 'de', 'la', 'las', 'los', 'san', 'con', 'para']);
+const MAX_IDEAS = 4;
+
+function normalizar(texto: string): string {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function raices(texto: string): string[] {
+  const palabras = normalizar(texto)
+    .split(/[^a-z]+/)
+    .filter((w) => w.length >= 3 && !PALABRAS_VACIAS.has(w));
+  const conSinonimos = palabras.flatMap((w) => [w, ...(SINONIMOS[w] ?? [])]);
+  return [...new Set(conSinonimos.map((w) => w.replace(/(es|s)$/, '')))];
 }
 
 interface IdeaProducto {
@@ -380,8 +407,14 @@ interface IdeaProducto {
             </div>
           </div>
 
-          <div class="pinterest-grid">
-            @for (prod of ideasMostradas(); track prod.id) {
+          @if (productos().length && !ideasSonDeLaOcasion()) {
+            <p class="ideas-aviso">
+              Aún no tenemos arreglos marcados para {{ (fechaActiva()?.ocasion || 'esta ocasión').toLowerCase() }}. Te
+              mostramos los más pedidos.
+            </p>
+          }
+          <div class="pinterest-grid fs-stagger">
+            @for (prod of ideasMostradas(); track (fechaActiva()?.id ?? '') + prod.id) {
               <article class="pin-card">
                 <div class="pin-image-wrap">
                   <img [src]="prod.imagenUrl" [alt]="prod.nombre" loading="lazy" />
@@ -423,7 +456,7 @@ export class MisFechasPage implements OnInit {
   private readonly catalogService = inject(CatalogService);
 
   protected readonly fechas = signal<FechaImportanteResponse[]>([]);
-  protected readonly productos = signal<any[]>([]);
+  protected readonly productos = signal<Product[]>([]);
   protected readonly cargando = signal<boolean>(false);
   protected readonly guardando = signal<boolean>(false);
   protected readonly errorMensaje = signal<string>('');
@@ -610,22 +643,31 @@ export class MisFechasPage implements OnInit {
     return celdas;
   });
 
+  private readonly ideasDeLaOcasion = computed<Product[]>(() => {
+    const buscadas = raices(this.fechaActiva()?.ocasion ?? '');
+    if (!buscadas.length) return [];
+    return this.productos().filter((p) => {
+      const ocasiones = normalizar(p.occasion ?? '');
+      const texto = normalizar(`${p.name} ${p.description}`);
+      return buscadas.some((raiz) => ocasiones.includes(raiz) || texto.includes(raiz));
+    });
+  });
+
+  protected readonly ideasSonDeLaOcasion = computed(() => this.ideasDeLaOcasion().length > 0);
+
   protected readonly ideasMostradas = computed<IdeaProducto[]>(() => {
     const reales = this.productos();
-    if (reales.length > 0) {
-      return reales.slice(0, 2).map((p: any) => ({
-        id: p.id,
-        nombre: p.name ?? p.nombre,
-        categoria: p.category ?? p.categoriaNombre ?? 'Arreglo floral',
-        precio: p.price ?? p.precio ?? 0,
-        imagenUrl:
-          p.imageUrl ??
-          p.imagenUrl ??
-          'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
-        esReal: true,
-      }));
-    }
-    return this.ideasRespaldo;
+    if (!reales.length) return this.ideasRespaldo;
+    const destacados = reales.filter((p) => p.destacado);
+    const lista = this.ideasSonDeLaOcasion() ? this.ideasDeLaOcasion() : destacados.length ? destacados : reales;
+    return lista.slice(0, MAX_IDEAS).map((p) => ({
+      id: p.id,
+      nombre: p.name,
+      categoria: p.category || 'Arreglo floral',
+      precio: p.price,
+      imagenUrl: p.imageUrl ?? this.ideasRespaldo[0].imagenUrl,
+      esReal: true,
+    }));
   });
 
   ngOnInit(): void {

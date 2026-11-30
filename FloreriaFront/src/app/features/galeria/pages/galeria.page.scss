@@ -71,6 +71,7 @@
 }
 
 .collage-main {
+  animation: fs-rebote-entrada 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both;
   aspect-ratio: 1 / 1;
   background: var(--color-surface);
   border: 2px dashed var(--color-accent);
@@ -91,6 +92,9 @@
 }
 
 .collage-secondary {
+  animation:
+    fs-rebote-entrada 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.45s both,
+    fs-flotar 5s ease-in-out 1.4s infinite;
   aspect-ratio: 1 / 1;
   background: var(--color-surface);
   border: 4px solid var(--color-surface);
@@ -103,6 +107,7 @@
 }
 
 .collage-tag {
+  animation: fs-rebote-entrada 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.8s both;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
@@ -176,7 +181,9 @@
   display: flex;
   gap: var(--space-4);
   overflow-x: auto;
+  overflow-y: hidden;
   padding-bottom: var(--space-3);
+  padding-top: 6px;
   scroll-behavior: smooth;
   scroll-snap-type: x mandatory;
   scrollbar-color: var(--color-mintGreen) transparent;
@@ -192,16 +199,20 @@
   border-radius: var(--radius-pill);
 }
 
+.insta-slot {
+  flex: 0 0 16.75rem;
+  scroll-snap-align: start;
+}
+
 .insta-card {
   background: var(--color-surface);
   border: 1px solid var(--color-borpink);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
   display: flex;
-  flex: 0 0 16.75rem;
   flex-direction: column;
+  height: 100%;
   overflow: hidden;
-  scroll-snap-align: start;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -264,7 +275,53 @@
 
 .insta-card__photo {
   aspect-ratio: 1 / 1;
+  cursor: pointer;
   overflow: hidden;
+  position: relative;
+  user-select: none;
+}
+
+.like-burst {
+  animation: estallido 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  color: #fff;
+  filter: drop-shadow(0 6px 14px rgb(179 23 74 / 55%));
+  font-size: 5.5rem;
+  left: 50%;
+  line-height: 1;
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+}
+
+@keyframes estallido {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  55% {
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -62%) scale(1);
+  }
+}
+
+.icon-btn.late {
+  animation: fs-latido 0.45s ease;
+}
+
+.likes-num {
+  animation: fs-fade-up 0.3s ease;
+  display: inline-block;
 }
 
 .insta-card__photo img {
@@ -275,7 +332,7 @@
 }
 
 .insta-card:hover .insta-card__photo img {
-  transform: scale(1.04);
+  transform: scale(1.07);
 }
 
 .insta-card__actions {
@@ -411,8 +468,38 @@
 
 .day-tile {
   aspect-ratio: 4 / 3;
+  cursor: zoom-in;
+  margin: 0;
   overflow: hidden;
   position: relative;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+.day-tile__zoom {
+  align-items: center;
+  background: rgb(255 255 255 / 90%);
+  border-radius: 50%;
+  color: var(--color-brand-dark);
+  display: inline-flex;
+  height: 2rem;
+  justify-content: center;
+  opacity: 0;
+  position: absolute;
+  right: 0.6rem;
+  top: 0.6rem;
+  transform: scale(0.6);
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  width: 2rem;
+}
+
+.day-tile:hover .day-tile__zoom,
+.day-tile:focus-visible .day-tile__zoom {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .day-tile img {
@@ -423,7 +510,7 @@
 }
 
 .day-tile:hover img {
-  transform: scale(1.06);
+  transform: scale(1.1);
 }
 
 .day-tile__caption {
@@ -434,11 +521,14 @@
   opacity: 0;
   padding: 1rem 0.85rem 0.8rem;
   position: absolute;
-  transition: opacity 0.25s ease;
+  transform: translateY(12px);
+  transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.day-tile:hover .day-tile__caption {
+.day-tile:hover .day-tile__caption,
+.day-tile:focus-visible .day-tile__caption {
   opacity: 1;
+  transform: none;
 }
 
 .day-tile__caption strong {
@@ -503,5 +593,121 @@
 
   .insta-card {
     flex-basis: 15.25rem;
+  }
+}
+
+.lightbox {
+  animation: fs-fade-in 0.25s ease;
+  align-items: center;
+  backdrop-filter: blur(6px);
+  background: rgb(12 30 26 / 88%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 2rem 4.5rem;
+  position: fixed;
+  z-index: 100;
+}
+
+.lightbox__figura {
+  animation: zoom-entrada 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  max-width: min(60rem, 100%);
+
+  img {
+    border-radius: 1rem;
+    box-shadow: 0 30px 60px -20px rgb(0 0 0 / 60%);
+    max-height: 72vh;
+    object-fit: contain;
+    width: 100%;
+  }
+
+  figcaption {
+    color: #fff;
+    display: grid;
+    gap: 0.2rem;
+    text-align: center;
+
+    strong {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 600;
+    }
+
+    span {
+      opacity: 0.85;
+    }
+
+    small {
+      opacity: 0.6;
+    }
+  }
+}
+
+@keyframes zoom-entrada {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.lightbox__cerrar,
+.lightbox__nav {
+  align-items: center;
+  background: rgb(255 255 255 / 14%);
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center;
+  position: absolute;
+  transition: background-color 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  &:hover {
+    background: rgb(255 255 255 / 28%);
+    transform: scale(1.1);
+  }
+}
+
+.lightbox__cerrar {
+  font-size: 1rem;
+  height: 2.6rem;
+  right: 1.25rem;
+  top: 1.25rem;
+  width: 2.6rem;
+}
+
+.lightbox__nav {
+  font-size: 1.8rem;
+  height: 3rem;
+  top: 50%;
+  translate: 0 -50%;
+  width: 3rem;
+}
+
+.lightbox__nav--prev {
+  left: 1rem;
+}
+
+.lightbox__nav--next {
+  right: 1rem;
+}
+
+@media (max-width: 560px) {
+  .lightbox {
+    padding: 4rem 0.75rem;
+  }
+
+  .lightbox__nav {
+    bottom: 1rem;
+    top: auto;
+    translate: none;
   }
 }

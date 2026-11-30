@@ -6,4 +6,5 @@ export interface Banner {
   enlace?: string | null;
   orden: number;
   activo: boolean;
+  mostrarTexto?: boolean;
 }

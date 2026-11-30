@@ -52,6 +52,17 @@ class BannerServiceTest {
     }
 
     @Test
+    @DisplayName("Registrar banner guarda si el texto se muestra sobre la foto")
+    void registrar_SinTextoSobreLaFoto() {
+        BannerRequestDTO dto = new BannerRequestDTO("Navidad", null, "https://img/n.jpg", null, 1, true, false);
+        when(bannerRepository.save(any(Banner.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        BannerResponseDTO res = bannerService.registrar(dto);
+
+        assertEquals(false, res.getMostrarTexto());
+    }
+
+    @Test
     @DisplayName("Listar con soloActivos=true consulta banners activos ordenados")
     void listar_SoloActivos() {
         when(bannerRepository.findByActivoTrueOrderByOrdenAsc()).thenReturn(List.of());
