@@ -1,9 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Observable } from 'rxjs';
 import { Modal } from '../../../shared/components/panel/modal';
 import { UiIcon } from '../../../shared/components/ui-icon/ui-icon';
+import { SubirImagen } from '../components/subir-imagen';
 import { CatalogColor, CatalogOccasion } from '../../../shared/models/product.model';
 import { adminApiErrorMessage, AdminDataService, ProductoAdmin } from '../services/admin-data.service';
 
@@ -12,6 +13,8 @@ interface Fila {
   id: string;
   nombre: string;
   hex?: string | null;
+  imagenUrl?: string | null;
+  detalle?: string | null;
   usos: number;
 }
 interface Bloque {
@@ -29,7 +32,7 @@ const MENSAJES: Record<Tipo, { creado: string; editado: string }> = {
 
 @Component({
   selector: 'app-admin-atributos-page',
-  imports: [ReactiveFormsModule, RouterLink, Modal, UiIcon],
+  imports: [ReactiveFormsModule, RouterLink, Modal, SubirImagen, UiIcon],
   template: `
     <section class="fs-page fs-enter">
       <header class="fs-head">
@@ -66,6 +69,8 @@ const MENSAJES: Record<Tipo, { creado: string; editado: string }> = {
                   <li class="atributo">
                     @if (bloque.tipo === 'color') {
                       <span class="atributo__muestra" [style.background]="f.hex || 'transparent'" aria-hidden="true"></span>
+                    } @else if (f.imagenUrl) {
+                      <img class="atributo__foto" [src]="f.imagenUrl" alt="" loading="lazy" />
                     } @else {
                       <span class="atributo__icono" aria-hidden="true"><app-ui-icon name="sparkle" [size]="15" /></span>
                     }
@@ -74,6 +79,9 @@ const MENSAJES: Record<Tipo, { creado: string; editado: string }> = {
                       <small>
                         @if (bloque.tipo === 'color' && f.hex) {
                           {{ f.hex.toUpperCase() }} ·
+                        }
+                        @if (bloque.tipo === 'ocasion') {
+                          {{ f.detalle || 'Sin detalle' }} · {{ f.imagenUrl ? 'Con foto' : 'Sin foto' }} ·
                         }
                         {{ f.usos === 0 ? 'Sin productos' : f.usos === 1 ? '1 producto' : f.usos + ' productos' }}
                       </small>
@@ -139,6 +147,25 @@ const MENSAJES: Record<Tipo, { creado: string; editado: string }> = {
                 <small>Es el punto de color que ve el cliente en el filtro.</small>
               }
             </div>
+          } @else {
+            <label class="fs-field fs-span-all">
+              <span>Detalle</span>
+              <input formControlName="detalle" name="detalle" maxlength="40" placeholder="Ej. Mayo, Todo el año" />
+              <small>Texto corto que aparece debajo del nombre en la portada.</small>
+            </label>
+            <div class="fs-field fs-span-all">
+              <span>Foto para la portada</span>
+              <div class="foto-ocasion">
+                @if (form.controls.imagenUrl.value) {
+                  <img [src]="form.controls.imagenUrl.value" alt="Vista previa de la ocasión" />
+                  <button type="button" class="fs-btn fs-btn--ghost fs-btn--sm" (click)="form.controls.imagenUrl.setValue('')">Quitar foto</button>
+                } @else {
+                  <div class="foto-ocasion__vacia" aria-hidden="true"><app-ui-icon name="upload" [size]="20" /></div>
+                }
+                <app-subir-imagen [etiqueta]="form.controls.imagenUrl.value ? 'Cambiar foto' : 'Subir foto'" (subida)="form.controls.imagenUrl.setValue($event)" />
+              </div>
+              <small>Sin foto, la ocasión no se muestra en la sección "Un detalle para cada momento".</small>
+            </div>
           }
         </div>
       </form>
@@ -170,6 +197,8 @@ export class AdminAtributosPage {
   protected readonly form = this.fb.group({
     nombre: ['', [Validators.required, Validators.maxLength(60)]],
     hex: ['', Validators.pattern(HEX)],
+    detalle: ['', Validators.maxLength(40)],
+    imagenUrl: [''],
   });
 
   protected readonly bloques = computed<Bloque[]>(() => {
@@ -216,14 +245,14 @@ export class AdminAtributosPage {
   protected nuevo(tipo: Tipo): void {
     this.tipo.set(tipo);
     this.editando.set(null);
-    this.form.reset({ nombre: '', hex: tipo === 'color' ? '#B39DDB' : '' });
+    this.form.reset({ nombre: '', hex: tipo === 'color' ? '#B39DDB' : '', detalle: '', imagenUrl: '' });
     this.abrirModal();
   }
 
   protected editar(tipo: Tipo, fila: Fila): void {
     this.tipo.set(tipo);
     this.editando.set(fila);
-    this.form.reset({ nombre: fila.nombre, hex: fila.hex ?? '' });
+    this.form.reset({ nombre: fila.nombre, hex: fila.hex ?? '', detalle: fila.detalle ?? '', imagenUrl: fila.imagenUrl ?? '' });
     this.abrirModal();
   }
 
@@ -240,9 +269,13 @@ export class AdminAtributosPage {
     const actual = this.editando();
     const nombre = this.form.controls.nombre.value.trim();
     const esColor = this.tipo() === 'color';
-    const peticion = esColor
+    const peticion: Observable<unknown> = esColor
       ? this.api.saveColor(actual?.id ?? null, { nombre, hex: this.form.controls.hex.value.trim() || null })
-      : this.api.saveOccasion(actual?.id ?? null, { nombre });
+      : this.api.saveOccasion(actual?.id ?? null, {
+          nombre,
+          detalle: this.form.controls.detalle.value.trim() || null,
+          imagenUrl: this.form.controls.imagenUrl.value || null,
+        });
     this.guardando.set(true);
     this.mensajeError.set('');
     peticion.subscribe({

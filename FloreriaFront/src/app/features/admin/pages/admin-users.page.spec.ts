@@ -91,4 +91,28 @@ describe('AdminUsersPage', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Rol actualizado.');
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Operario');
   });
+
+  it('edita nombre y correo de otra cuenta sin enviar contraseña', async () => {
+    const fixture = TestBed.createComponent(AdminUsersPage);
+    fixture.detectChanges();
+    http.expectOne(`${API_BASE_URL}/usuarios`).flush([
+      { id: 'admin-1', nombre: 'Admin', apellidos: null, email: 'admin@example.com', telefono: null, distrito: null, direccion: null, rol: 'ADMINISTRADOR', activo: true },
+      { id: 'user-2', nombre: 'Rosa', apellidos: null, email: 'rosa@example.com', telefono: null, distrito: null, direccion: null, rol: 'OPERARIO', activo: true },
+    ]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const filas = fixture.nativeElement.querySelectorAll('tbody tr') as NodeListOf<HTMLElement>;
+    (filas[1].querySelector('[aria-label="Editar Rosa"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const email = document.querySelector('#form-edicion input[type="email"]') as HTMLInputElement;
+    email.value = 'Rosa.Flores@Example.com';
+    email.dispatchEvent(new Event('input'));
+    (document.querySelector('form#form-edicion') as HTMLFormElement).dispatchEvent(new Event('submit'));
+
+    const peticion = http.expectOne(`${API_BASE_URL}/usuarios/user-2`);
+    expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body).toEqual({ nombre: 'Rosa', email: 'rosa.flores@example.com', rol: 'OPERARIO', contrasena: '' });
+    peticion.flush({ id: 'user-2', nombre: 'Rosa', apellidos: null, email: 'rosa.flores@example.com', telefono: null, distrito: null, direccion: null, rol: 'OPERARIO', activo: true });
+  });
 });

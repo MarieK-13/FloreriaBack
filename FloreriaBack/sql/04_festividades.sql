@@ -58,8 +58,9 @@ FROM (VALUES
 JOIN festividad f ON f.nombre = v.nombre;
 
 -- Ocasión de cada festividad (las que ya están en 02_catalogo.sql se saltan)
-INSERT INTO ocasion (id, nombre)
-SELECT gen_random_uuid(), f.ocasion
+INSERT INTO ocasion (id, nombre, detalle)
+SELECT gen_random_uuid(), f.ocasion,
+       (ARRAY['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'])[f.mes_inicio]
 FROM festividad f
 WHERE f.ocasion IS NOT NULL
 ON CONFLICT (nombre) DO NOTHING;

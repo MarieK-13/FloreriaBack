@@ -54,6 +54,8 @@ export interface CatalogColor {
 export interface CatalogOccasion {
   id: string;
   nombre: string;
+  imagenUrl?: string | null;
+  detalle?: string | null;
 }
 
 export interface CampaignSummary {

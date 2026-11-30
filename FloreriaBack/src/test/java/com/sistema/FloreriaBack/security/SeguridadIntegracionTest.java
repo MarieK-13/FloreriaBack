@@ -296,5 +296,31 @@ class SeguridadIntegracionTest {
                         .content("{\"nombre\":\"Test\",\"fechaInicio\":\"2026-12-01\",\"fechaFin\":\"2026-12-05\",\"descuentoPorcentaje\":10}"))
                 .andExpect(status().isForbidden());
     }
-}
 
+    @Test
+    @DisplayName("POST /api/banners - El OPERARIO puede crear banners y el CLIENTE no")
+    void crearBanner_OperarioPuede_ClienteNo() throws Exception {
+        Usuario operario = usuarioRepository.findByEmail("operario.seguridad@test.com")
+                .orElseGet(() -> usuarioRepository.save(Usuario.builder()
+                        .nombre("Operario Test")
+                        .email("operario.seguridad@test.com")
+                        .contrasena(passwordEncoder.encode("OperarioPass123!"))
+                        .rol(RolUsuario.OPERARIO)
+                        .activo(true)
+                        .build()));
+        String tokenOperario = jwtUtils.generarToken(UsuarioPrincipal.desde(operario));
+        String banner = "{\"titulo\":\"Rosas del día\",\"imagenUrl\":\"https://res.cloudinary.com/demo/rosas.jpg\",\"orden\":1,\"activo\":true}";
+
+        mockMvc.perform(post("/api/banners")
+                        .header("Authorization", "Bearer " + tokenOperario)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(banner))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/banners")
+                        .header("Authorization", "Bearer " + tokenCliente)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(banner))
+                .andExpect(status().isForbidden());
+    }
+}

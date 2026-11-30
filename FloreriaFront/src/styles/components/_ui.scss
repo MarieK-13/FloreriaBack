@@ -452,6 +452,13 @@
   animation: fs-spin 0.8s linear infinite;
 }
 
+.fs-spinner--sm {
+  width: 14px;
+  height: 14px;
+  display: inline-block;
+  vertical-align: -2px;
+}
+
 @keyframes fs-spin {
   to {
     transform: rotate(360deg);

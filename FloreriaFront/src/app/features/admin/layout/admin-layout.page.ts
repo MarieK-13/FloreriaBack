@@ -146,7 +146,14 @@ export class AdminLayoutPage implements OnInit {
         { ruta: '/admin/inventario', etiqueta: 'Inventario', icono: 'package', contador: this.alertasStock, tono: 'danger' },
       ],
     };
-    if (!this.esAdmin()) return [operacion];
+    const tienda: GrupoMenu = {
+      titulo: 'Tienda',
+      items: [
+        { ruta: '/admin/banners', etiqueta: 'Banners de portada', icono: 'image' },
+        ...(this.esAdmin() ? [{ ruta: '/admin/campanas', etiqueta: 'Campañas', icono: 'megaphone' as const }] : []),
+      ],
+    };
+    if (!this.esAdmin()) return [operacion, tienda];
     return [
       operacion,
       {
@@ -158,6 +165,7 @@ export class AdminLayoutPage implements OnInit {
           { ruta: '/admin/festividades', etiqueta: 'Calendario', icono: 'calendar' },
         ],
       },
+      tienda,
       { titulo: 'Administración', items: [{ ruta: '/admin/usuarios', etiqueta: 'Usuarios y roles', icono: 'users' }] },
     ];
   });

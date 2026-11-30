@@ -62,14 +62,69 @@
 
 .hero-banner-full {
   inset: 0;
+  opacity: 0;
+  pointer-events: none;
   position: absolute;
-  z-index: 1;
+  transition: opacity 900ms ease, visibility 0s linear 900ms;
+  visibility: hidden;
+  z-index: 3;
+
+  &.is-active {
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 900ms ease, visibility 0s;
+    visibility: visible;
+  }
 }
 
 .hero-banner-img {
   height: 100%;
   object-fit: cover;
+  transform: scale(1.06);
+  transition: transform 7s ease-out;
   width: 100%;
+}
+
+.hero-banner-full.is-active .hero-banner-img {
+  transform: scale(1);
+}
+
+.hero-banner-caption {
+  background: linear-gradient(transparent, rgb(12 38 32 / 62%));
+  bottom: 0;
+  color: #fff;
+  display: grid;
+  gap: 0.3rem;
+  left: 0;
+  padding: 4rem clamp(2rem, 5vw, 4.5rem) 3.4rem;
+  position: absolute;
+  right: 0;
+
+  strong {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.4rem, 2.6vw, 2.2rem);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    max-width: 34rem;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 600ms ease 300ms, transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms;
+  }
+
+  small {
+    font-size: 0.92rem;
+    max-width: 30rem;
+    opacity: 0;
+    transition: opacity 600ms ease 450ms;
+  }
+}
+
+.hero-banner-full.is-active .hero-banner-caption {
+  strong,
+  small {
+    opacity: 0.95;
+    transform: none;
+  }
 }
 
 .hero-copy {
@@ -119,23 +174,63 @@
 
 .carousel-dots {
   align-items: center;
+  border-radius: var(--radius-pill);
+  bottom: 1.6rem;
   display: inline-flex;
   gap: 0.45rem;
-  margin-top: var(--space-5);
+  left: clamp(2rem, 5vw, 4.5rem);
+  padding: 0.45rem 0.6rem;
+  position: absolute;
+  transition: background-color 300ms ease;
+  z-index: 4;
+
+  &--sobre-foto {
+    background: rgb(255 255 255 / 78%);
+    backdrop-filter: blur(6px);
+  }
 }
 
 .dot {
   background: rgb(235 160 180 / 65%);
   border: none;
   border-radius: var(--radius-pill);
+  cursor: pointer;
   height: 0.38rem;
+  overflow: hidden;
   padding: 0;
-  transition: all 200ms ease;
+  position: relative;
+  transition: width 300ms ease, background-color 300ms ease;
   width: 0.38rem;
 
+  &:hover {
+    background: rgb(23 107 88 / 45%);
+  }
+
   &.active {
-    background: var(--color-brand-dark);
-    width: 1.35rem;
+    background: rgb(23 79 65 / 25%);
+    width: 1.8rem;
+
+    &::after {
+      animation: avance-dot 6s linear forwards;
+      background: var(--color-brand-dark);
+      content: '';
+      inset: 0;
+      position: absolute;
+      transform-origin: left;
+    }
+  }
+
+  &.dot--pausado::after {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes avance-dot {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 
@@ -350,7 +445,28 @@
   border-radius: 50%;
   height: 100%;
   object-fit: cover;
+  transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
   width: 100%;
+}
+
+.occasion-photo-ring {
+  transition: border-color 300ms ease;
+}
+
+.occasion-card:hover {
+  .occasion-photo {
+    transform: scale(1.06);
+  }
+
+  .occasion-photo-ring {
+    border-color: var(--color-brand);
+    border-style: solid;
+  }
+}
+
+.occasion-marquee:hover .occasion-track,
+.occasion-marquee:focus-within .occasion-track {
+  animation-play-state: paused;
 }
 
 .products-section {

@@ -1,16 +1,22 @@
-import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { catchError, of } from 'rxjs';
 import { BannerService } from '../../../core/services/banner.service';
 import { CatalogService } from '../../catalogo/services/catalog.service';
-import { Product } from '../../../shared/models/product.model';
+import { CatalogOccasion, Product } from '../../../shared/models/product.model';
+import { Reveal } from '../../../shared/directives/reveal';
 import { CampaignPanel } from '../components/campaign-panel/campaign-panel';
 import { ProductCard } from '../../../shared/components/product-card/product-card';
 import { SectionHeading } from '../../../shared/components/section-heading/section-heading';
 import { UiButton } from '../../../shared/components/ui-button/ui-button';
 
+const INTERVALO_CARRUSEL_MS = 6000;
+const PASO_CARRUSEL_MS = 250;
+
 @Component({
   selector: 'app-home-page',
-  imports: [CampaignPanel, ProductCard, RouterLink, SectionHeading, UiButton],
+  imports: [CampaignPanel, ProductCard, Reveal, RouterLink, SectionHeading, UiButton],
   template: `
     <div class="hero-wrapper page-width">
       <button
@@ -33,51 +39,74 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
         </svg>
       </button>
 
-      <section class="hero" aria-labelledby="hero-title">
-        @let slide = slides()[currentSlide()];
+      <section
+        class="hero"
+        aria-roledescription="carrusel"
+        aria-labelledby="hero-title"
+        (mouseenter)="pausado.set(true)"
+        (mouseleave)="pausado.set(false)"
+        (focusin)="pausado.set(true)"
+        (focusout)="pausado.set(false)"
+      >
+        <div class="hero-copy" [attr.aria-hidden]="currentSlide() !== 0">
+          <span class="eyebrow-pill">Especial de Aniversario</span>
+          <h1 id="hero-title">Flores que cuentan <em>tu historia</em></h1>
+          <p>
+            Elige de nuestro catálogo o cuéntale a nuestro asistente qué necesitas y recibe tu
+            cotización al instante.
+          </p>
+          <div class="hero-actions">
+            <app-ui-button routerLink="/catalogo">Ver catálogo</app-ui-button>
+            <app-ui-button variant="outline" routerLink="/" fragment="cotizador">
+              Cotiza tu arreglo
+            </app-ui-button>
+          </div>
+        </div>
 
-        @if (slide.tipo === 'fijo') {
-          <div class="hero-copy">
-            <span class="eyebrow-pill">Especial de Aniversario</span>
-            <h1 id="hero-title">Flores que cuentan <em>tu historia</em></h1>
-            <p>
-              Elige de nuestro catálogo o cuéntale a nuestro asistente qué necesitas y recibe tu
-              cotización al instante.
-            </p>
-            <div class="hero-actions">
-              <app-ui-button routerLink="/catalogo">Ver catálogo</app-ui-button>
-              <app-ui-button variant="outline" routerLink="/" fragment="cotizador">
-                Cotiza tu arreglo
-              </app-ui-button>
-            </div>
+        <div class="hero-art-wrap" aria-hidden="true">
+          <div class="hero-art">
+            <span class="hero-flower">✿</span>
+          </div>
+          <span class="delivery-note">Entrega hoy</span>
+          <span class="occasion-note">
+            <strong>Tu aniversario es en 7 días</strong>
+            <small>Mira arreglos para esa fecha</small>
+          </span>
+        </div>
 
-            <div class="carousel-dots">
-              @for (item of slides(); track $index) {
-                <button
-                  type="button"
-                  class="dot"
-                  [class.active]="currentSlide() === $index"
-                  (click)="currentSlide.set($index)"
-                  [attr.aria-label]="'Ir a diapositiva ' + ($index + 1)"
-                ></button>
+        @for (banner of banners(); track banner.id; let i = $index) {
+          <a
+            class="hero-banner-full"
+            [class.is-active]="currentSlide() === i + 1"
+            [href]="banner.enlace || '/catalogo'"
+            [attr.tabindex]="currentSlide() === i + 1 ? 0 : -1"
+            [attr.aria-hidden]="currentSlide() !== i + 1"
+            (click)="abrirBanner($event, banner.enlace)"
+          >
+            <img [src]="banner.imagenUrl" [alt]="banner.titulo" class="hero-banner-img" [attr.loading]="i === 0 ? 'eager' : 'lazy'" />
+            <span class="hero-banner-caption">
+              <strong>{{ banner.titulo }}</strong>
+              @if (banner.subtitulo) {
+                <small>{{ banner.subtitulo }}</small>
               }
-            </div>
-          </div>
-
-          <div class="hero-art-wrap">
-            <div class="hero-art" role="img" aria-label="Arreglo floral de temporada">
-              <span class="hero-flower" aria-hidden="true">✿</span>
-            </div>
-            <span class="delivery-note">Entrega hoy</span>
-            <span class="occasion-note">
-              <strong>Tu aniversario es en 7 días</strong>
-              <small>Mira arreglos para esa fecha</small>
             </span>
-          </div>
-        } @else {
-          <a class="hero-banner-full" [routerLink]="slide.enlaceDestino">
-            <img [src]="slide.imagenUrl" [alt]="slide.titulo" class="hero-banner-img" />
           </a>
+        }
+
+        @if (totalSlides() > 1) {
+          <div class="carousel-dots" [class.carousel-dots--sobre-foto]="currentSlide() !== 0">
+            @for (item of slidesIndices(); track item) {
+              <button
+                type="button"
+                class="dot"
+                [class.active]="currentSlide() === item"
+                [class.dot--pausado]="pausado()"
+                (click)="irA(item)"
+                [attr.aria-label]="'Ir a diapositiva ' + (item + 1)"
+                [attr.aria-current]="currentSlide() === item"
+              ></button>
+            }
+          </div>
         }
       </section>
 
@@ -102,7 +131,7 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
       </button>
     </div>
 
-    <section class="benefits page-width" aria-label="Beneficios">
+    <section class="benefits page-width" aria-label="Beneficios" appReveal>
       <article class="benefit">
         <span class="benefit-icon" aria-hidden="true">↗</span>
         <span><strong>Entrega el mismo día</strong><small>En Ica y alrededores</small></span>
@@ -121,34 +150,40 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
       </article>
     </section>
 
-    <section class="occasions-section page-width" aria-labelledby="occasions-title">
-      <app-section-heading
-        headingId="occasions-title"
-        eyebrow="Pequeños grandes momentos"
-        title="Un detalle para cada momento"
-        subtitle="Encuentra flores para celebrar cada historia."
-      />
+    @if (ocasiones().length) {
+      <section class="occasions-section page-width" aria-labelledby="occasions-title" appReveal>
+        <app-section-heading
+          headingId="occasions-title"
+          eyebrow="Pequeños grandes momentos"
+          title="Un detalle para cada momento"
+          subtitle="Encuentra flores para celebrar cada historia."
+        />
 
-      <div class="occasion-marquee">
-        <div class="occasion-track">
-          @for (occasion of infiniteOccasions(); track $index) {
-            <a
-              class="occasion-card"
-              routerLink="/catalogo"
-              [queryParams]="{ ocasion: occasion.name }"
-            >
-              <div class="occasion-photo-ring">
-                <img [src]="occasion.image" [alt]="occasion.name" class="occasion-photo" />
-              </div>
-              <strong>{{ occasion.name }}</strong>
-              <small>{{ occasion.detail }}</small>
-            </a>
-          }
+        <div class="occasion-marquee">
+          <div class="occasion-track" [style.animation-duration.s]="ocasionesCinta().length * 3.2">
+            @for (occasion of ocasionesCinta(); track $index) {
+              <a
+                class="occasion-card"
+                routerLink="/catalogo"
+                [queryParams]="{ ocasion: occasion.nombre }"
+                [attr.tabindex]="$index < ocasionesCinta().length / 2 ? 0 : -1"
+                [attr.aria-hidden]="$index >= ocasionesCinta().length / 2"
+              >
+                <div class="occasion-photo-ring">
+                  <img [src]="occasion.imagenUrl" [alt]="occasion.nombre" class="occasion-photo" loading="lazy" />
+                </div>
+                <strong>{{ occasion.nombre }}</strong>
+                @if (occasion.detalle) {
+                  <small>{{ occasion.detalle }}</small>
+                }
+              </a>
+            }
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    }
 
-    <section class="products-section new-products page-width" aria-labelledby="new-products-title">
+    <section class="products-section new-products page-width" aria-labelledby="new-products-title" appReveal>
       <app-section-heading
         headingId="new-products-title"
         eyebrow="Para regalar"
@@ -215,9 +250,9 @@ import { UiButton } from '../../../shared/components/ui-button/ui-button';
       }
     </section>
 
-    <app-campaign-panel />
+    <div appReveal><app-campaign-panel /></div>
 
-    <section class="products-section page-width" aria-labelledby="products-title">
+    <section class="products-section page-width" aria-labelledby="products-title" appReveal>
       <app-section-heading
         headingId="products-title"
         eyebrow="Hechos con cariño"
@@ -252,16 +287,15 @@ export class HomePage implements OnInit {
   private readonly bannerService = inject(BannerService);
   private readonly newTrack = viewChild<ElementRef<HTMLElement>>('newTrack');
 
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
   protected readonly currentSlide = signal(0);
-  protected readonly slides = computed(() => [
-    { tipo: 'fijo' as const },
-    ...this.bannerService.bannersActivos().map((b) => ({
-      tipo: 'imagen' as const,
-      imagenUrl: b.imagenUrl,
-      enlaceDestino: b.enlace || '/catalogo',
-      titulo: b.titulo,
-    })),
-  ]);
+  protected readonly pausado = signal(false);
+  protected readonly banners = this.bannerService.bannersActivos;
+  protected readonly totalSlides = computed(() => this.banners().length + 1);
+  protected readonly slidesIndices = computed(() => Array.from({ length: this.totalSlides() }, (_, i) => i));
+  private transcurrido = 0;
 
   protected readonly isLoading = signal(true);
   protected readonly loadError = signal('');
@@ -284,34 +318,52 @@ export class HomePage implements OnInit {
       .slice(0, 4);
   });
 
-  protected readonly occasions = [
-    { name: 'Navidad', detail: 'Diciembre', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTgp4oVBYCqv7uuMrIhblRHtkXgA3-zKfss19JIe6flLeQINL7E6LSFlqbl&s=10' },
-    { name: 'San Valentín', detail: 'Febrero', image: 'https://i.pinimg.com/564x/bd/75/f8/bd75f847fdc76e2b98ff8763768a8c06.jpg' },
-    { name: 'Aniversario', detail: 'Todo el año', image: 'https://undetalle.com.pe/wp-content/uploads/2025/11/box-globo-con-24-rosas-rojas.webp' },
-    { name: 'Cumpleaños', detail: 'Todo el año', image: 'https://undetalle.com.pe/wp-content/uploads/2025/11/Rosas-Globo-cumpleanos-scaled-1.webp' },
-    { name: 'Graduación', detail: 'Todo el año', image: 'https://www.kukyflor.com/7724-large_default/rosas-de-jardin-con-mini-rosas-graduacion-box-top.jpg' },
-    { name: 'Día de la Madre', detail: 'Mayo', image: 'https://www.floreriabloom.com/cdn/shop/articles/arreglos-florales-dia-de-la-madre-lima-2026_0586db9e-6d9a-49a0-b51e-df7cd37bc45a.jpg?v=1778128180&width=2048' },
-    { name: 'Día del Padre', detail: 'Junio', image: 'https://alirosas.pe/wp-content/uploads/2021/06/hortensiasglobo.jpg' },
-    { name: 'Amor', detail: 'Todo el año', image: 'https://www.floreriabloom.com/cdn/shop/files/arreglo-floral-juliette-box-circular-rosas-rosadas-rojas-claveles-san-valentin-lima_1.jpg?v=1775606608&width=1080' },
-    { name: 'Condolencias', detail: 'Todo el año', image: 'https://floresparola.com/wp-content/uploads/2023/08/Fondo-funebre-mix.jpeg' },
-    { name: 'Nacimiento', detail: 'Todo el año', image: 'https://babyflowers.pe/wp-content/uploads/2025/11/Boxes-con-muneco.avif' },
-  ];
-
-  protected readonly infiniteOccasions = computed(() => [...this.occasions, ...this.occasions]);
+  private readonly todasLasOcasiones = toSignal(
+    this.catalogService.getOccasions().pipe(catchError(() => of<CatalogOccasion[]>([]))),
+    { initialValue: [] },
+  );
+  protected readonly ocasiones = computed(() => this.todasLasOcasiones().filter((o) => !!o.imagenUrl));
+  protected readonly ocasionesCinta = computed(() => {
+    const base = this.ocasiones();
+    if (!base.length) return [];
+    const mitad = Array.from({ length: Math.ceil(8 / base.length) }, () => base).flat();
+    return [...mitad, ...mitad];
+  });
 
   ngOnInit(): void {
     this.bannerService.cargarBannersActivos();
     this.loadCatalog();
+    this.iniciarAutoplay();
   }
 
   protected nextSlide(): void {
-    const total = this.slides().length;
-    this.currentSlide.update((i) => (i + 1) % total);
+    this.irA((this.currentSlide() + 1) % this.totalSlides());
   }
 
   protected prevSlide(): void {
-    const total = this.slides().length;
-    this.currentSlide.update((i) => (i - 1 + total) % total);
+    this.irA((this.currentSlide() - 1 + this.totalSlides()) % this.totalSlides());
+  }
+
+  protected irA(indice: number): void {
+    this.currentSlide.set(indice);
+    this.transcurrido = 0;
+  }
+
+  protected abrirBanner(evento: MouseEvent, enlace?: string | null): void {
+    const destino = enlace || '/catalogo';
+    if (!destino.startsWith('/') || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
+    evento.preventDefault();
+    this.router.navigateByUrl(destino);
+  }
+
+  private iniciarAutoplay(): void {
+    if (typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const temporizador = window.setInterval(() => {
+      if (this.pausado() || document.hidden || this.totalSlides() < 2) return;
+      this.transcurrido += PASO_CARRUSEL_MS;
+      if (this.transcurrido >= INTERVALO_CARRUSEL_MS) this.nextSlide();
+    }, PASO_CARRUSEL_MS);
+    this.destroyRef.onDestroy(() => window.clearInterval(temporizador));
   }
 
   protected scrollNewProducts(direction: 1 | -1): void {

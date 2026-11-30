@@ -1,12 +1,12 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { FestividadesService } from '../../../../core/services/festividades.service';
 import { MisFechasService } from '../../../../core/services/mis-fechas.service';
 import { UiButton } from '../../../../shared/components/ui-button/ui-button';
 import { Festividad } from '../../../../shared/models/festividad.model';
-import { CampaignSummary } from '../../../../shared/models/product.model';
+import { CampaignSummary, Product } from '../../../../shared/models/product.model';
 import { CatalogService } from '../../../catalogo/services/catalog.service';
 import { fechaDesdeIso } from '../../../../shared/utils/tiempo';
 
@@ -17,9 +17,20 @@ interface PanelCampana {
   fechaInicio: string;
   fechaFin: string;
   enCurso: boolean;
-  items: string[];
+  esCampana: boolean;
+  imagenUrl: string | null;
+  items: ItemCampana[];
+  extra: number;
   objetivo: Date;
 }
+
+interface ItemCampana {
+  texto: string;
+  enlace?: string;
+  imagen?: string | null;
+}
+
+const MAX_ITEMS = 4;
 
 const FORMATO_DIA = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'long' });
 
@@ -44,7 +55,7 @@ const FORMATO_DIA = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'l
                   @if (guardandoAviso()) { Activando... } @else if (avisoActivado()) { ✓ Aviso activado } @else { Avísame cuando empiece }
                 </app-ui-button>
               }
-              <app-ui-button variant="outline" routerLink="/catalogo" [queryParams]="{ ocasion: c.ocasion }">
+              <app-ui-button variant="outline" routerLink="/catalogo" [queryParams]="c.esCampana ? {} : { ocasion: c.ocasion }">
                 Ver productos
               </app-ui-button>
             </div>
@@ -62,6 +73,9 @@ const FORMATO_DIA = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'l
           </div>
 
           <div class="campaign-side">
+            @if (c.imagenUrl) {
+              <img class="campaign-photo" [src]="c.imagenUrl" [alt]="c.titulo" loading="lazy" />
+            }
             <p class="side-heading">{{ c.enCurso ? 'Termina en' : 'Comienza en' }}</p>
             <div class="countdown-grid" aria-label="Tiempo restante">
               <div class="time-box"><strong>{{ cuenta().days }}</strong><span>días</span></div>
@@ -73,10 +87,26 @@ const FORMATO_DIA = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'l
             @if (c.items.length) {
               <p class="side-heading side-heading--list">Entra en la campaña</p>
               <ul class="campaign-list">
-                @for (item of c.items; track item) {
-                  <li><span class="list-dot" aria-hidden="true"></span><span>{{ item }}</span></li>
+                @for (item of c.items; track item.texto) {
+                  <li>
+                    @if (item.enlace) {
+                      <a class="campaign-item" [routerLink]="item.enlace">
+                        @if (item.imagen) {
+                          <img class="list-dot list-dot--foto" [src]="item.imagen" alt="" loading="lazy" />
+                        } @else {
+                          <span class="list-dot" aria-hidden="true"></span>
+                        }
+                        <span>{{ item.texto }}</span>
+                      </a>
+                    } @else {
+                      <span class="list-dot" aria-hidden="true"></span><span>{{ item.texto }}</span>
+                    }
+                  </li>
                 }
               </ul>
+              @if (c.extra > 0) {
+                <a class="campaign-more" routerLink="/catalogo">y {{ c.extra }} {{ c.extra === 1 ? 'arreglo más' : 'arreglos más' }}</a>
+              }
             }
           </div>
         </div>
@@ -117,9 +147,14 @@ export class CampaignPanel implements OnInit {
     forkJoin({
       campanas: this.catalogo.getActiveCampaigns(),
       fiestas: this.festividades.proximas(1),
+      productos: this.catalogo.getCatalog().pipe(catchError(() => of({ products: [] as Product[] }))),
     }).subscribe({
-      next: ({ campanas, fiestas }) => {
-        const elegida = campanas.length ? desdeCampana(campanas[0]) : fiestas.length ? desdeFestividad(fiestas[0]) : null;
+      next: ({ campanas, fiestas, productos }) => {
+        const elegida = campanas.length
+          ? desdeCampana(campanas[0], productos.products)
+          : fiestas.length
+            ? desdeFestividad(fiestas[0])
+            : null;
         this.campana.set(elegida);
         if (elegida && this.auth.getToken()) this.verificarAviso(elegida);
       },
@@ -170,14 +205,18 @@ function desdeFestividad(f: Festividad): PanelCampana {
     fechaInicio: f.proximaFechaInicio,
     fechaFin: f.proximaFechaFin,
     enCurso: f.enCurso,
-    items: f.items,
+    esCampana: false,
+    imagenUrl: null,
+    items: f.items.map((texto) => ({ texto })),
+    extra: 0,
     objetivo: f.enCurso ? fin : fechaDesdeIso(f.proximaFechaInicio),
   };
 }
 
-function desdeCampana(c: CampaignSummary): PanelCampana {
+function desdeCampana(c: CampaignSummary, catalogo: Product[]): PanelCampana {
   const fin = fechaDesdeIso(c.fechaFin);
   fin.setHours(23, 59, 59);
+  const incluidos = catalogo.filter((p) => c.productoIds.includes(p.id));
   return {
     titulo: c.nombre,
     ocasion: c.nombre,
@@ -185,7 +224,10 @@ function desdeCampana(c: CampaignSummary): PanelCampana {
     fechaInicio: c.fechaInicio,
     fechaFin: c.fechaFin,
     enCurso: true,
-    items: [`Hasta ${c.descuentoPorcentaje}% de descuento`, `${c.productoIds.length} arreglos incluidos`],
+    esCampana: true,
+    imagenUrl: c.imagenUrl,
+    items: incluidos.slice(0, MAX_ITEMS).map((p) => ({ texto: p.name, enlace: `/catalogo/${p.id}`, imagen: p.imageUrl ?? null })),
+    extra: Math.max(0, incluidos.length - MAX_ITEMS),
     objetivo: fin,
   };
 }

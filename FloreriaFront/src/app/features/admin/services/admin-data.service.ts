@@ -2,7 +2,8 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, of } from 'rxjs';
 import { API_BASE_URL } from '../../../core/api/api.config';
-import { CatalogColor, CatalogOccasion, TamanoProducto } from '../../../shared/models/product.model';
+import { Banner } from '../../../shared/models/banner.model';
+import { CampaignSummary, CatalogColor, CatalogOccasion, TamanoProducto } from '../../../shared/models/product.model';
 
 
 export type RolUsuarioAdmin = 'ADMINISTRADOR' | 'OPERARIO' | 'CLIENTE';
@@ -90,6 +91,9 @@ export interface UsuarioAdminCreatePayload {
   rol: RolUsuarioAdmin;
 }
 
+export type BannerPayload = Omit<Banner, 'id'>;
+export type CampanaPayload = Omit<CampaignSummary, 'id'>;
+
 export function adminApiErrorMessage(error: unknown, fallback: string): string {
   if (!(error instanceof HttpErrorResponse)) {
     return fallback;
@@ -158,6 +162,34 @@ export class AdminDataService {
 
   deleteOccasion(id: string) {
     return this.http.delete<void>(`${API_BASE_URL}/ocasiones/${id}`);
+  }
+
+  listBanners() {
+    return this.http.get<Banner[]>(`${API_BASE_URL}/banners`);
+  }
+
+  saveBanner(id: string | null, payload: BannerPayload) {
+    return id
+      ? this.http.put<Banner>(`${API_BASE_URL}/banners/${id}`, payload)
+      : this.http.post<Banner>(`${API_BASE_URL}/banners`, payload);
+  }
+
+  deleteBanner(id: string) {
+    return this.http.delete<void>(`${API_BASE_URL}/banners/${id}`);
+  }
+
+  listCampaigns() {
+    return this.http.get<CampaignSummary[]>(`${API_BASE_URL}/campanas`);
+  }
+
+  saveCampaign(id: string | null, payload: CampanaPayload) {
+    return id
+      ? this.http.put<CampaignSummary>(`${API_BASE_URL}/campanas/${id}`, payload)
+      : this.http.post<CampaignSummary>(`${API_BASE_URL}/campanas`, payload);
+  }
+
+  deleteCampaign(id: string) {
+    return this.http.delete<void>(`${API_BASE_URL}/campanas/${id}`);
   }
 
   saveCategory(id: string | null, payload: Pick<CategoriaAdmin, 'nombre' | 'descripcion'>) {

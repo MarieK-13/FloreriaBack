@@ -69,6 +69,23 @@ class CatalogosAtributosServiceTest {
     }
 
     @Test
+    @DisplayName("Registrar ocasión guarda la foto y el detalle, y deja en null los textos vacíos")
+    void registrarOcasion_GuardaFotoYDetalle() {
+        when(ocasionRepository.existsByNombreIgnoreCase("Bautizo")).thenReturn(false);
+        when(ocasionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var conFoto = ocasionService.registrar(new OcasionRequestDTO(" Bautizo ", "https://res.cloudinary.com/demo/bautizo.jpg", "Todo el año"));
+        assertEquals("Bautizo", conFoto.getNombre());
+        assertEquals("https://res.cloudinary.com/demo/bautizo.jpg", conFoto.getImagenUrl());
+        assertEquals("Todo el año", conFoto.getDetalle());
+
+        when(ocasionRepository.existsByNombreIgnoreCase("Bodas")).thenReturn(false);
+        var sinFoto = ocasionService.registrar(new OcasionRequestDTO("Bodas", "  ", ""));
+        assertNull(sinFoto.getImagenUrl());
+        assertNull(sinFoto.getDetalle());
+    }
+
+    @Test
     @DisplayName("Eliminar ocasión usada por productos lanza BusinessRuleException")
     void eliminarOcasion_EnUso_LanzaExcepcion() {
         UUID id = UUID.randomUUID();

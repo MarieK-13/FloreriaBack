@@ -10,4 +10,6 @@ import java.util.UUID;
 public class OcasionResponseDTO {
     private UUID id;
     private String nombre;
+    private String imagenUrl;
+    private String detalle;
 }

@@ -139,6 +139,18 @@ export const routes: Routes = [
           import('./features/admin/pages/admin-festividades.page').then((m) => m.AdminFestividadesPage),
       },
       {
+        path: 'banners',
+        title: 'Banners | Panel',
+        loadComponent: () => import('./features/admin/pages/admin-banners.page').then((m) => m.AdminBannersPage),
+      },
+      {
+        path: 'campanas',
+        title: 'Campañas | Panel',
+        canActivate: [roleGuard('ADMINISTRADOR')],
+        loadComponent: () =>
+          import('./features/admin/pages/admin-campanas.page').then((m) => m.AdminCampanasPage),
+      },
+      {
         path: 'usuarios',
         title: 'Usuarios | Panel',
         canActivate: [roleGuard('ADMINISTRADOR')],

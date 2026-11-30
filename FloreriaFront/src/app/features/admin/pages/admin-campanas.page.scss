@@ -1,0 +1,239 @@
+@use '../../../../styles/abstracts' as *;
+
+.campanas {
+  display: grid;
+  gap: $space-3;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.campana {
+  display: grid;
+  grid-template-columns: 140px 1fr auto;
+  align-items: center;
+  gap: $space-4;
+  padding: $space-3;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: #fff;
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+
+  &:hover {
+    box-shadow: 0 10px 24px rgb(0 0 0 / 6%);
+    transform: translateY(-1px);
+  }
+
+  &__imagen {
+    @include flex-center;
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--color-brand-soft);
+    color: var(--color-brand-dark);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &__descuento {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    padding: 2px 8px;
+    border-radius: $radius-pill;
+    background: var(--color-brand);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  &__cuerpo {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+
+    small {
+      color: var(--color-muted);
+      font-size: 0.8rem;
+    }
+
+    p {
+      display: -webkit-box;
+      margin: 2px 0 0;
+      overflow: hidden;
+      color: var(--color-muted);
+      font-size: 0.85rem;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+  }
+
+  &__titulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-2;
+
+    strong {
+      font-size: 0.95rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 96px 1fr;
+
+    &__acciones {
+      grid-column: 1 / -1;
+      justify-content: flex-end;
+    }
+  }
+}
+
+.contador {
+  transition: color 0.2s ease;
+
+  &--limite {
+    color: var(--color-danger) !important;
+  }
+}
+
+.foto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-3;
+
+  img {
+    width: 120px;
+    aspect-ratio: 4 / 3;
+    border-radius: 10px;
+    object-fit: cover;
+  }
+}
+
+.elegidos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: $space-3;
+}
+
+.elegido {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: $radius-pill;
+  background: var(--color-brand-soft);
+  color: var(--color-brand-dark);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  animation: aparecer 0.18s ease;
+
+  &:hover {
+    background: var(--color-brand);
+    color: #fff;
+  }
+}
+
+.buscador {
+  margin-bottom: $space-2;
+}
+
+.productos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px;
+  max-height: 280px;
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.producto {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+
+  &:hover {
+    border-color: var(--color-brand);
+  }
+
+  &--elegido {
+    border-color: var(--color-brand);
+    background: var(--color-brand-soft);
+  }
+
+  input {
+    accent-color: var(--color-brand);
+  }
+
+  img,
+  &__sin-foto {
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+
+  &__sin-foto {
+    @include flex-center;
+    background: var(--color-brand-soft);
+    color: var(--color-brand-dark);
+  }
+
+  &__info {
+    display: grid;
+    min-width: 0;
+
+    strong,
+    small {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    strong {
+      font-size: 0.84rem;
+    }
+
+    small {
+      color: var(--color-muted);
+      font-size: 0.75rem;
+    }
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campana,
+  .elegido,
+  .producto {
+    transition: none;
+    animation: none;
+  }
+}
